@@ -4,7 +4,7 @@
   "service": "app",
   "workspaceFolder": "/workspace",
   "dockerComposeFile": "docker-compose.yaml",
-  "postCreateCommand": "yarn install",
+  "postCreateCommand": "pnpm install",
   "customizations": {
     "vscode": {
       "settings": {

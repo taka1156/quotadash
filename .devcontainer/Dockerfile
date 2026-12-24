@@ -23,6 +23,9 @@ EOF
 
 RUN git lfs install
 
+# pnpm は package.json の packageManager の版に自動で切り替わる
+RUN npm install -g pnpm
+
 RUN <<-EOF
 ln -sf /usr/share/zoneinfo/Asia/Tokyo /etc/localtime
 echo "Asia/Tokyo" > /etc/timezone
