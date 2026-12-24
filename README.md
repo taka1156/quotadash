@@ -103,7 +103,7 @@ Cloudflare ダッシュボードの Worker の **設定 → 変数とシーク�
 手元から:
 
 ```bash
-pnpm deploy
+pnpm run deploy   # `pnpm deploy` は pnpm 組み込みのコマンドなので run を付ける
 ```
 
 Cloudflare ダッシュボードの Git 連携（Workers Builds）を使う場合は、ビルド構成を以下にします。
