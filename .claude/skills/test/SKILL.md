@@ -1,6 +1,6 @@
 ---
 name: test
-description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C2 100%）を満たすときの手順。コードを足したり変えたりしたとき、yarn test:coverage が落ちたとき、「テストを書いて」「カバレッジを上げて」と言われたときに使う。
+description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C2 100%）を満たすときの手順。コードを足したり変えたりしたとき、pnpm test:coverage が落ちたとき、「テストを書いて」「カバレッジを上げて」と言われたときに使う。
 ---
 
 # QuotaDash のテスト
@@ -13,13 +13,13 @@ description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C
 2. 正常系に加えて「3. テストケースの観点」の境界値・null・空・0・異常系を一つずつ当てはめ、足りないケースを足す
 3. まず対象のテストだけ回す
    ```bash
-   yarn vitest run path/to/file.test.ts         # 1ファイル
-   yarn vitest run --project server             # Worker 側だけ
-   yarn vitest run --project client             # 画面側だけ
+   pnpm vitest run path/to/file.test.ts         # 1ファイル
+   pnpm vitest run --project server             # Worker 側だけ
+   pnpm vitest run --project client             # 画面側だけ
    ```
 4. 最後に全体を CI と同じ順で通す
    ```bash
-   yarn lint && yarn typecheck && yarn test:coverage
+   pnpm lint && pnpm typecheck && pnpm test:coverage
    ```
 5. `test:coverage` が落ちたら「5. カバレッジが足りないとき」の手順で直す
 
@@ -93,7 +93,7 @@ description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C
 
 ## 5. カバレッジが足りないとき
 
-`yarn test:coverage` は2段階で落ちる。
+`pnpm test:coverage` は2段階で落ちる。
 
 ### C0・C1（istanbul の閾値）
 
@@ -119,4 +119,4 @@ description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C
 - `useSettings` の `DebugSettings` に項目を足したら、`EMPTY_DEBUG` と `load()` の両方に入れ、`useSettings.test.ts` の保存データの往復テストにも足す
 - 画面の文言を変えたら、その文言で探しているテスト（`getByText`・`getByRole` の `name`）も直す
 - `console.log` / `console.error` を出す処理は、テストで `vi.spyOn(console, 'log').mockImplementation(() => {})` して出力を抑え、必要なら呼ばれたことを確かめる
-- Biome の lint もテストファイルに効く。`yarn lint:fix` で整形してからコミットする
+- Biome の lint もテストファイルに効く。`pnpm lint:fix` で整形してからコミットする

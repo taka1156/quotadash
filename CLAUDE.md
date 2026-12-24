@@ -14,24 +14,24 @@ QuotaDash（GitHub・Cloudflare の利用枠ダッシュボード）で作業す
 ## よく使うコマンド
 
 ```bash
-yarn install --frozen-lockfile   # Yarn 1（packageManager で固定）。Node は .node-version（24）
-yarn dev                         # http://localhost:5173（/api も同じオリジンで動く）
-yarn dev:pages                   # 静的プレビュー（疑似データ）
-yarn lint                        # Biome（lint + フォーマットのチェック）
-yarn lint:fix                    # Biome で自動修正（フォーマット・import の並び替えも）
-yarn typecheck                   # tsc（クライアントと Worker の両方）
-yarn test                        # Vitest
-yarn test:coverage               # カバレッジ付き（C0〜C2 のどれかが 100% 未満なら失敗）
-yarn build && yarn build:pages   # Worker 用と静的プレビュー用のビルド
+pnpm install --frozen-lockfile   # pnpm（packageManager で固定）。Node は .node-version（24）
+pnpm dev                         # http://localhost:5173（/api も同じオリジンで動く）
+pnpm dev:pages                   # 静的プレビュー（疑似データ）
+pnpm lint                        # Biome（lint + フォーマットのチェック）
+pnpm lint:fix                    # Biome で自動修正（フォーマット・import の並び替えも）
+pnpm typecheck                   # tsc（クライアントと Worker の両方）
+pnpm test                        # Vitest
+pnpm test:coverage               # カバレッジ付き（C0〜C2 のどれかが 100% 未満なら失敗）
+pnpm build && pnpm build:pages   # Worker 用と静的プレビュー用のビルド
 ```
 
-CI（`.github/workflows/test.yml`）は PR ごとに `yarn lint` → `yarn typecheck` → `yarn test:coverage` を実行する。**コミット前に同じ3つを手元で通すこと。**
+CI（`.github/workflows/test.yml`）は PR ごとに `pnpm lint` → `pnpm typecheck` → `pnpm test:coverage` を実行する。**コミット前に同じ3つを手元で通すこと。**
 
 ## Lint・フォーマッター
 
 - ESLint / Prettier は使わず、**Biome だけ**で lint とフォーマットを行う（設定は `biome.json`）
 - フォーマット: スペースインデント、LF、1行80文字、シングルクォート、セミコロンあり、アロー関数の引数は常にかっこ付き
-- import の並び替え（organizeImports）も Biome が行う。手で並べず `yarn lint:fix` に任せる
+- import の並び替え（organizeImports）も Biome が行う。手で並べず `pnpm lint:fix` に任せる
 - `if` などは必ずブロック `{}` を付ける（`useBlockStatements`）。テンプレート文字列を使う（`useTemplate`）
 - `*.md` と `*.yml` / `*.yaml` は Biome の対象外
 - 警告（`noExplicitAny`・`noNonNullAssertion` など）も基本は出さない書き方にする
