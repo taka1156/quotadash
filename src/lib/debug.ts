@@ -195,7 +195,7 @@ const mockBuilds = (): Array<WorkerBuild> =>
     status,
     outcome,
     branch: i === 4 ? "docs/typo" : "main",
-    commitHash: `${(0xabc1234 + i * 977).toString(16)}0000000`,
+    commitHash: `${(0xa_bc_12_34 + i * 977).toString(16)}0000000`,
     commitMessage: msg,
     source: i === 4 ? "pull_request" : "push",
     repo: `example/${worker}`,
@@ -227,10 +227,10 @@ const mockUsage = (): CloudflareUsage => {
   return {
     daily: {
       workersRequests: ok(18_400),
-      workersAiNeurons: ok(8_650),
+      workersAiNeurons: ok(8650),
       d1RowsRead: ok(1_240_000),
-      d1RowsWritten: ok(3_200),
-      kvReads: ok(9_800),
+      d1RowsWritten: ok(3200),
+      kvReads: ok(9800),
       kvWrites: ok(140),
       kvDeletes: ok(35),
       kvLists: ok(620),

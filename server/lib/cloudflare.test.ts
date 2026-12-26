@@ -371,7 +371,7 @@ describe("getWorkersBuilds", () => {
   it("全 Worker で失敗したら最初のエラーを投げる", async () => {
     const denied = () =>
       json(
-        { success: false, errors: [{ code: 10000, message: "Auth error" }] },
+        { success: false, errors: [{ code: 10_000, message: "Auth error" }] },
         403,
       );
     routes({
