@@ -112,8 +112,8 @@ export const DashboardPage = () => {
       <Header
         user={data?.user ?? null}
         onRefresh={() => {
-          fetchAll();
-          pulls.fetchPulls();
+          void fetchAll();
+          void pulls.fetchPulls();
         }}
         loading={loading || pulls.loading}
         lastFetched={lastFetched}

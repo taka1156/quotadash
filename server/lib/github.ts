@@ -167,7 +167,7 @@ export const listCodespaces = async (env: Env): Promise<Codespace[]> => {
     web_url: c.web_url,
     has_unpushed_changes: Boolean(
       c.git_status?.has_uncommitted_changes ||
-        c.git_status?.has_unpushed_changes,
+      c.git_status?.has_unpushed_changes,
     ),
   }));
 };
@@ -216,7 +216,7 @@ export const getBillingSummary = async (
   });
   const res = await gh<BillingUsageSummary>(
     env,
-    `/users/${encodeURIComponent(login)}/settings/billing/usage/summary?${params}`,
+    `/users/${encodeURIComponent(login)}/settings/billing/usage/summary?${params.toString()}`,
   );
   const summary = {
     timePeriod: res.timePeriod,
@@ -277,7 +277,7 @@ export const withoutPublicActions = async (
     const [report, publicRepos] = await Promise.all([
       gh<{ usageItems?: RawUsageReportItem[] }>(
         env,
-        `/users/${encodeURIComponent(login)}/settings/billing/usage?${params}`,
+        `/users/${encodeURIComponent(login)}/settings/billing/usage?${params.toString()}`,
       ),
       listPublicRepos(env, login),
     ]);
@@ -339,13 +339,14 @@ export const getPremiumRequests = async (
   });
   const res = await gh<PremiumRequestUsage>(
     env,
-    `/users/${encodeURIComponent(login)}/settings/billing/ai_credit/usage?${params}`,
+    `/users/${encodeURIComponent(login)}/settings/billing/ai_credit/usage?${params.toString()}`,
   );
   return {
     timePeriod: res.timePeriod,
-    usageItems: (res.usageItems ?? []).map(
-      (i): PremiumRequestItem => ({ ...pickItem(i), model: i.model }),
-    ),
+    usageItems: (res.usageItems ?? []).map((i): PremiumRequestItem => ({
+      ...pickItem(i),
+      model: i.model,
+    })),
   };
 };
 

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { fmtDateTime } from '@/lib/format';
 import {
   TOKEN_KEYS,
   TOKEN_LABELS,
@@ -57,15 +58,6 @@ const pillText = (s: TokenStatus) => {
       return '取得エラー';
   }
 };
-
-export const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('ja-JP', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 const expiryText = (s: TokenStatus) => {
   if (s.expiresAt === null) {

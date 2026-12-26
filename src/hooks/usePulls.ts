@@ -48,18 +48,18 @@ export const usePulls = (repos: readonly string[]) => {
   }, [key]);
 
   useEffect(() => {
-    fetchPulls();
+    void fetchPulls();
   }, [fetchPulls]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       if (!document.hidden) {
-        fetchPulls();
+        void fetchPulls();
       }
     }, REFRESH_MS);
     const onVisible = () => {
       if (!document.hidden) {
-        fetchPulls();
+        void fetchPulls();
       }
     };
     document.addEventListener('visibilitychange', onVisible);

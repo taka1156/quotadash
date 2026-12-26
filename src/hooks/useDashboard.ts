@@ -92,18 +92,18 @@ export const useDashboard = () => {
   );
 
   useEffect(() => {
-    fetchAll();
+    void fetchAll();
   }, [fetchAll]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       if (!document.hidden) {
-        fetchAll();
+        void fetchAll();
       }
     }, REFRESH_MS);
     const onVisible = () => {
       if (!document.hidden) {
-        fetchAll();
+        void fetchAll();
       }
     };
     document.addEventListener('visibilitychange', onVisible);

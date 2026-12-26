@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { fmtDateTime } from '@/lib/format';
 import type { DashboardResponse } from '@/lib/types';
 import { NOW } from '@/testing/fixtures';
+import { TokensSection } from './TokensSection';
 import { pillLevel } from './style.css';
-import { fmtDateTime, TokensSection } from './TokensSection';
 
 const inDays = (d: number) =>
   new Date(NOW.getTime() + d * 86_400_000).toISOString();

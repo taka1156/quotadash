@@ -21,7 +21,12 @@ export class SessionExpiredError extends ApiError {
   }
 }
 
-const request = async <T>(path: string, init: RequestInit = {}) => {
+/** ヘッダーは展開して合成するので、オブジェクト形式だけを受け取る */
+type ApiRequestInit = Omit<RequestInit, 'headers'> & {
+  headers?: Record<string, string>;
+};
+
+const request = async <T>(path: string, init: ApiRequestInit = {}) => {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: 'same-origin',
