@@ -1,122 +1,125 @@
 ---
 name: test
-description: QuotaDash でテストを書く・直す・カバレッジ（C0〜C2 100%）を満たすときの手順。コードを足したり変えたりしたとき、pnpm test:coverage が落ちたとき、「テストを書いて」「カバレッジを上げて」と言われたときに使う。
+description: How to write and fix tests in QuotaDash and meet the coverage requirement (100% for C0–C2). Use when code was added or changed, when pnpm test:coverage fails, or when the user asks to write tests or raise coverage (e.g. 「テストを書いて」「カバレッジを上げて」).
 ---
 
-# QuotaDash のテスト
+# Testing QuotaDash
 
-このリポジトリは **命令（C0）・分岐（C1）・条件（C2）のカバレッジ 100%** を CI で必須にしている。コードを足したら、同じ PR でテストも足す。
+CI requires **100% statement (C0), branch (C1) and condition (C2) coverage** in this repository. When you add code, add its tests in the same PR.
 
-## 1. 流れ
+## 1. Workflow
 
-1. 変更したファイルの隣にある `*.test.ts(x)` を開き、書き方（疑似データ・モックの作り方）を真似る。なければ同じ場所に新しく作る
-2. 正常系に加えて「3. テストケースの観点」の境界値・null・空・0・異常系を一つずつ当てはめ、足りないケースを足す
-3. まず対象のテストだけ回す
+1. Open the `*.test.ts(x)` next to the file you changed and follow its style (fake data, how mocks are built). If there is none, create one in the same place
+2. Beyond the happy path, go through the boundary, null, empty, 0 and error cases in "3. Test case checklist" one by one and add the missing ones
+3. Run only the relevant tests first
    ```bash
-   pnpm vitest run path/to/file.test.ts         # 1ファイル
-   pnpm vitest run --project server             # Worker 側だけ
-   pnpm vitest run --project client             # 画面側だけ
+   vp test run path/to/file.test.ts   # one file
+   vp test run --project server       # Worker side only
+   vp test run --project client       # UI side only
    ```
-4. 最後に全体を CI と同じ順で通す
+4. Finally, run everything in the same order as CI
    ```bash
    pnpm lint && pnpm typecheck && pnpm test:coverage
    ```
-5. `test:coverage` が落ちたら「5. カバレッジが足りないとき」の手順で直す
+5. If `test:coverage` fails, fix it by following "5. When coverage falls short"
 
-## 2. どこに何を書くか
+## 2. What goes where
 
-| 対象 | プロジェクト | 環境 | 置き場所 |
+| Target | Project | Environment | Location |
 |---|---|---|---|
-| Worker（Hono）・`server/lib/*` | `server` | node | `server/**/*.test.ts` |
-| 共有の関数（`shared/*`） | `server` | node | `shared/**/*.test.ts` |
-| 画面・hooks・`src/lib/*` | `client` | jsdom | `src/**/*.test.{ts,tsx}` |
-| Service Worker（`public/sw.js`） | `client` | jsdom | `public/sw.test.ts` |
+| Worker (Hono), `server/lib/*` | `server` | node | `server/**/*.test.ts` |
+| Shared functions (`shared/*`) | `server` | node | `shared/**/*.test.ts` |
+| UI, hooks, `src/lib/*` | `client` | jsdom | `src/**/*.test.{ts,tsx}` |
+| Service Worker (`public/sw.js`) | `client` | jsdom | `public/sw.test.ts` |
 
-- テスト名は日本語で、**何を確かめるか**を書く（例: `'期限が近ければ日数と再発行のリンク'`）
-- カバレッジの対象外は `*.css.ts`・`src/lib/types.ts`・`testing/` だけ。`/* istanbul ignore */` や `vitest.config.ts` の `exclude` 追加で逃げない
+- Import `describe`, `it`, `expect`, `vi`, etc. from `vite-plus/test`, not `vitest`
+- Write test names in Japanese and state **what is being verified** (e.g. `'期限が近ければ日数と再発行のリンク'`)
+- Only `*.css.ts`, `src/lib/types.ts` and `testing/` are excluded from coverage. Do not work around gaps with `/* istanbul ignore */` or by adding to `test.coverage.exclude` in `vite.config.ts`
 
-## 3. テストケースの観点
+## 3. Test case checklist
 
-カバレッジ 100% は「すべての行と分岐を通った」ことしか保証しない。テストを書くたびに下の観点を全部確かめ、当てはまらないものだけ飛ばす（型の上で来ない値は無理に作らない）。
+100% coverage only guarantees that every line and branch was executed. Each time you write tests, check every item below and skip only those that do not apply (do not force values that the types rule out).
 
-| 観点 | 入れる値 | 見本 |
+| Aspect | Values to use | Example |
 |---|---|---|
-| 境界値 | 閾値ちょうど・1つ手前・1つ先（`<` と `<=` の取り違えを見つける） | `shared/tokens.test.ts`：残り 15日・14日・0.1日・0日 |
-| null / undefined | 型が `\| null`・`?` を許す項目 | `expiresAt: null` → `never` |
-| 空 | `''`・空白だけ・`[]`・`{}` | リポジトリ 0 件、名前が空 |
-| 0 | 0・負の数。上限 0 での割り算 | 使用量 0、上限 0 |
-| 異常系 | 401/403/500、`fetch` の失敗、壊れた JSON、想定と違う形、KV が空 | `server/lib/section.test.ts`：403 → `forbidden`、それ以外 → `error`、Error 以外が投げられた場合 |
-| 不正な日付・NaN | `new Date('x')`（`NaN` になる）、`Number('')` | `shared/tokens.test.ts`：読めない期限は `ok` ではなく `error`／`src/lib/format.test.ts`：画面には `NaN` ではなく「—」 |
-| 重複 | 同じ値・大文字小文字だけ違う値・同じ名前の別物。重複を除いた後の件数で上限と比べるか | `shared/repos.ts` の `uniqueRepos`：`['a/b', 'A/B']` → 1件（先の方が残る） |
-| 並び順 | ばらばらの順で渡す・キーが同じもの・キーが null のもの。並べてから件数で切るなら、切られるのが正しい側か | `CodespacesPanel.tsx`：状態順 → 同じ状態なら最終使用の新しい順、`last_used_at: null` は最後 |
-| タイムゾーン・日付の変わり目 | 日付が変わる直前と直後、月末・月初、2月（うるう年）、31日の月、`UTC` と `+09:00` の両方の表記 | `workersBuilds.ts` の `billingPeriod`：`Asia/Tokyo` で `2026-11-30T15:00Z` は 12月の期間 |
+| Boundaries | Exactly the threshold, one step before, one step after (catches `<` vs `<=` mix-ups) | `shared/tokens.test.ts`: 15, 14, 0.1 and 0 days left |
+| null / undefined | Fields whose type allows `\| null` or `?` | `expiresAt: null` → `never` |
+| Empty | `''`, whitespace only, `[]`, `{}` | 0 repositories, empty name |
+| 0 | 0, negative numbers, division by a limit of 0 | Usage 0, limit 0 |
+| Errors | 401/403/500, `fetch` failure, broken JSON, unexpected shape, empty KV | `server/lib/section.test.ts`: 403 → `forbidden`, anything else → `error`, and a thrown value that is not an Error |
+| Invalid dates, NaN | `new Date('x')` (becomes `NaN`), `Number('')` | `shared/tokens.test.ts`: an unreadable expiry is `error`, not `ok` / `src/lib/format.test.ts`: the UI shows 「—」, not `NaN` |
+| Duplicates | The same value, values differing only in case, different things with the same name. Is the limit compared with the count after deduplication? | `uniqueRepos` in `shared/repos.ts`: `['a/b', 'A/B']` → 1 item (the first one is kept) |
+| Ordering | Input in random order, equal keys, null keys. If the list is sorted and then truncated, is the correct end cut off? | `CodespacesPanel.tsx`: by state, then most recently used first within the same state, with `last_used_at: null` last |
+| Time zones, date changes | Just before and after midnight, end and start of a month, February (leap years), 31-day months, both `UTC` and `+09:00` notation | `billingPeriod` in `workersBuilds.ts`: in `Asia/Tokyo`, `2026-11-30T15:00Z` belongs to the December period |
 
-- **0 と null を分ける**：`||` は 0 と `''` も既定値に変えてしまう。0 が意味を持つ値なら `??` を使い、0 のケースと null のケースを別々に書く
-- **画面**：空や null が届いたときに何を表示するか（「データなし」など）まで確かめ、`NaN`・`undefined`・`null` の文字が画面に出ていないことも見る
-- 異常系では「落ちない」で終わらせず、返る `SectionState`・メッセージ・表示まで確かめる
-- 境界値は `it.each` の表にして並べる
-- **テストで不具合が見つかったら**、期待値を今の実装に合わせない。直すべきか分からないときはテストを書く前にオーナーに確認する
+- **Distinguish 0 from null**: `||` also replaces 0 and `''` with the default. If 0 is a meaningful value, use `??` and write separate cases for 0 and null
+- **UI**: verify what is displayed when empty or null data arrives (e.g. 「データなし」), and also that the text `NaN`, `undefined` or `null` does not appear on screen
+- For error cases, do not stop at "it does not crash": verify the returned `SectionState`, the message and what is displayed
+- Lay out boundary values as an `it.each` table
+- **If a test reveals a bug**, do not adjust the expected value to match the current implementation. If you are not sure whether it should be fixed, ask the owner before writing the test
 
-## 4. 道具とよく使う書き方
+## 4. Tools and common patterns
 
-### 共通の疑似データ・環境
+### Shared fake data and environments
 
-- `src/testing/fixtures.ts` … `dashboard({...})`（`DashboardResponse` の既定値。必要な項目だけ上書き）、`NOW`、`ago(分)`、`build()` など
-- `server/testing/fakeEnv.ts` … `fakeEnv({...})`（Worker の `Env`）、`fakeKv()`（`puts` に書き込みが残る）、`json(body)`、`PUSH_VARS`（プッシュ通知を有効にする変数）
-- `src/testing/previewMock.ts` … 静的プレビューの切り替え。テストファイルの先頭で
+- `src/testing/fixtures.ts`: `dashboard({...})` (default `DashboardResponse`; override only the fields you need), `NOW`, `ago(minutes)`, `build()` and others
+- `server/testing/fakeEnv.ts`: `fakeEnv({...})` (the Worker's `Env`), `fakeKv()` (writes are recorded in `puts`), `json(body)`, `PUSH_VARS` (variables that enable push notifications)
+- `src/testing/previewMock.ts`: switches the static preview on and off. Put this at the top of the test file
   ```ts
   vi.mock('@/lib/preview', () =>
     import('@/testing/previewMock').then((m) => m.previewModule),
   );
   ```
-  とし、プレビュー側を確かめるテストで `setPreview(true)` を呼ぶ
-- `src/testing/setup.ts` が各テストの後に `cleanup`・`vi.restoreAllMocks()`・`vi.unstubAllGlobals()`・`vi.useRealTimers()`・`localStorage.clear()` を行う。自分で戻す必要はない
+  and call `setPreview(true)` in the tests that verify the preview side
+- After each test, `src/testing/setup.ts` runs `cleanup`, `vi.restoreAllMocks()`, `vi.unstubAllGlobals()`, `vi.useRealTimers()` and `localStorage.clear()`. You do not need to restore these yourself
 
-### 時刻
+### Time
 
-- 時刻に依存するテストは `vi.useFakeTimers({ now: NOW, toFake: ['Date'] })` で固定する。`toFake: ['Date']` にしておくと `setTimeout` や Promise は普通に動く
-- 「あと N 日」のような値は `NOW` からの相対で作る（`new Date(NOW.getTime() + n * 86_400_000).toISOString()`）
+- Fix the clock in time-dependent tests with `vi.useFakeTimers({ now: NOW, toFake: ['Date'] })`. With `toFake: ['Date']`, `setTimeout` and Promises keep working normally
+- Build values such as 「あと N 日」 (N days left) relative to `NOW` (`new Date(NOW.getTime() + n * 86_400_000).toISOString()`)
 
-### 外部 API（GitHub・Cloudflare など）
+### External APIs (GitHub, Cloudflare, etc.)
 
-- 実際にはアクセスしない。`vi.stubGlobal('fetch', fetchMock)` で差し替え、パスごとに応答を返す（`server/lib/cloudflare.test.ts` の `routes()` が見本）
-- モジュール内にキャッシュを持つもの（`getUser`・`getWorkersBuilds` など）は、`beforeEach` で `vi.resetModules()` し、`const load = () => import('./xxx')` で毎回読み直す
-- 上位の処理（`server/index.ts` など）のテストでは、下位の関数を `vi.mock('./lib/github', ...)` でまるごと差し替え、`vi.mocked(fn).mockResolvedValue(...)` で結果を決める
+- Never access them for real. Replace `fetch` with `vi.stubGlobal('fetch', fetchMock)` and return a response per path (see `routes()` in `server/lib/cloudflare.test.ts`)
+- For modules that hold an internal cache (`getUser`, `getWorkersBuilds`, etc.), call `vi.resetModules()` in `beforeEach` and reload them every time with `const load = () => import('./xxx')`
+- When testing higher-level code (`server/index.ts`, etc.), replace the lower-level functions entirely with `vi.mock('./lib/github', ...)` and set results with `vi.mocked(fn).mockResolvedValue(...)`
 
-### 画面（React）
+### UI (React)
 
-- Testing Library の `render`・`screen`・`fireEvent`・`within` を使い、ロールと名前で探す（`getByRole('tab', { name: 'トークン' })`）。クラス名で探さない
-- 見た目の状態は、そのコンポーネントの `style.css.ts` から import したクラス名で確かめる（`toHaveClass(pillLevel.warn)`）
-- hooks を差し替えるときは `vi.mock('@/hooks/usePush', () => ({ usePush: vi.fn() }))` とし、`vi.mocked(usePush).mockReturnValue(...)` で状態を決める
-- 親で状態を持つコンポーネント（`SettingsPage` など）は、テストファイルのトップレベルに小さな `Harness` を作って状態を持たせる（関数の中で定義すると Biome に怒られる）
-- jsdom にないもの: `window.scrollTo` は `vi.spyOn(window, 'scrollTo').mockImplementation(() => {})`。`location` を差し替えるときは `hash: ''` などハッシュも入れる（`useRoute` が `location.hash` を読む）
+- Use `render`, `screen`, `fireEvent` and `within` from Testing Library, and query by role and name (`getByRole('tab', { name: 'トークン' })`). Do not query by class name
+- Verify visual state with class names imported from the component's `style.css.ts` (`toHaveClass(pillLevel.warn)`)
+- To replace hooks, use `vi.mock('@/hooks/usePush', () => ({ usePush: vi.fn() }))` and set the state with `vi.mocked(usePush).mockReturnValue(...)`
+- For components whose state lives in the parent (`SettingsPage`, etc.), define a small `Harness` at the top level of the test file to hold the state (if defined inside a function, it is recreated on every render and loses its state)
+- Missing from jsdom: for `window.scrollTo`, use `vi.spyOn(window, 'scrollTo').mockImplementation(() => {})`. When replacing `location`, include the hash too, e.g. `hash: ''` (`useRoute` reads `location.hash`)
 
-## 5. カバレッジが足りないとき
+## 5. When coverage falls short
 
-`pnpm test:coverage` は2段階で落ちる。
+`pnpm test:coverage` can fail at two stages.
 
-### C0・C1（istanbul の閾値）
+### C0 and C1 (istanbul thresholds)
 
-出力の表で 100 未満のファイルと `Uncovered Line #s` を見る。詳しくは `coverage/index.html`（行ごとに赤・黄で表示）。通っていない行・分岐に入る入力を考えてテストを足す。
+In the output table, look for files below 100 and their `Uncovered Line #s`. For details, open `coverage/index.html` (lines are highlighted in red and yellow). Work out an input that reaches the uncovered line or branch and add a test for it.
 
-### C2（`scripts/check-condition-coverage.mjs`）
+### C2 (`scripts/check-condition-coverage.mjs`)
 
 ```
 条件網羅（C2）を満たしていない条件が 2 件あります
   src/components/Settings/TokensSection.tsx:85:5 「status.level !== 'invalid'」が偽になるテストがありません
 ```
 
-- `&&` / `||` / `??` の**各項**が、真と偽の両方になったかを見ている（`??` は null/undefined とそれ以外）
-- いちばん右の項は、式全体が `if` や三項演算子の条件のときだけ確かめる（`a || 'fallback'` や `cond && <JSX />` の右側は値なので対象外）
-- 直し方
-  1. 表示されたファイル・行・項を開き、その項だけが逆になる入力を考える。`a && b` の `b` を偽にしたいなら、`a` は真のままにする
-  2. `it.each` で状態ごとの表にすると、抜けがわかりやすい（`TokensSection.test.tsx`・`NotificationsSection.test.tsx` が見本）
-  3. どうやっても片方にならない項は、条件が冗長なサイン。テストで無理に作らず、**コードの条件を整理する**（不要な項を消す、型で絞る、早期 return にする）
+(The first line gives the number of conditions that do not satisfy C2; each following line says that no test makes that condition false.)
 
-## 6. よくある落とし穴
+- It checks whether **each operand** of `&&` / `||` / `??` has been both true and false (for `??`, both null/undefined and anything else)
+- The rightmost operand is checked only when the whole expression is the condition of an `if` or ternary (the right side of `a || 'fallback'` or `cond && <JSX />` is a value, so it is not checked)
+- How to fix
+  1. Open the reported file, line and operand, and find an input that flips only that operand. To make `b` false in `a && b`, keep `a` true
+  2. An `it.each` table with one row per state makes gaps easy to spot (see `TokensSection.test.tsx` and `NotificationsSection.test.tsx`)
+  3. An operand that can never take one of the values is a sign of a redundant condition. Do not force it in a test; **simplify the condition in the code** (remove the unneeded operand, narrow the type, or return early)
 
-- `DashboardResponse` などの型に項目を足したら、`src/testing/fixtures.ts`・`src/lib/debug.ts`（静的プレビューの疑似データ）・`src/lib/debug.test.ts` の `data()` も合わせて直す。直さないと型エラーかテストの失敗になる
-- `useSettings` の `DebugSettings` に項目を足したら、`EMPTY_DEBUG` と `load()` の両方に入れ、`useSettings.test.ts` の保存データの往復テストにも足す
-- 画面の文言を変えたら、その文言で探しているテスト（`getByText`・`getByRole` の `name`）も直す
-- `console.log` / `console.error` を出す処理は、テストで `vi.spyOn(console, 'log').mockImplementation(() => {})` して出力を抑え、必要なら呼ばれたことを確かめる
-- Biome の lint もテストファイルに効く。`pnpm lint:fix` で整形してからコミットする
+## 6. Common pitfalls
+
+- When you add a field to a type such as `DashboardResponse`, also update `src/testing/fixtures.ts`, `src/lib/debug.ts` (fake data for the static preview) and `data()` in `src/lib/debug.test.ts`. Otherwise you get type errors or failing tests
+- When you add a field to `DebugSettings` in `useSettings`, add it to both `EMPTY_DEBUG` and `load()`, and to the saved-data round-trip test in `useSettings.test.ts`
+- When you change UI text, also update the tests that query by that text (`getByText`, `name` in `getByRole`)
+- For code that calls `console.log` / `console.error`, silence the output in tests with `vi.spyOn(console, 'log').mockImplementation(() => {})` and, if needed, verify that it was called
+- `vp check` (Oxlint and Oxfmt) also applies to test files. Format with `pnpm lint:fix` before committing
