@@ -12,6 +12,9 @@ export interface AccountLimits {
   has_reached_build_minutes_limit?: boolean | null;
 }
 
+/** null でも undefined でもない */
+const isSet = (value: unknown) => value !== null && value !== undefined;
+
 /**
  * プランを推定する。limits の2項目は「Free プランのときだけ返る」と
  * ドキュメントにあるので、どちらかがあれば Free、どちらもなければ有料とみなす。
@@ -22,8 +25,8 @@ export const detectPlan = (
   if (!limits) {
     return null;
   }
-  return limits.build_minutes_refresh_on != null ||
-    limits.has_reached_build_minutes_limit != null
+  return isSet(limits.build_minutes_refresh_on) ||
+    isSet(limits.has_reached_build_minutes_limit)
     ? "free"
     : "paid";
 };
