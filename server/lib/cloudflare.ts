@@ -212,11 +212,12 @@ const pagedBuilds = async (
     const builds = (res.result ?? []).map(map);
     out.push(...builds);
     const totalPages = res.result_info?.total_pages ?? page;
+    const oldest = builds.at(-1);
     if (
+      oldest === undefined ||
       builds.length < BUILDS_PER_PAGE ||
       page >= totalPages ||
-      // ここに来るのは1ページ分（50件）あるときだけなので、最後の要素は必ずある
-      new Date(builds[builds.length - 1].createdAt).getTime() < start
+      new Date(oldest.createdAt).getTime() < start
     ) {
       break;
     }
