@@ -10,15 +10,15 @@ export interface GithubUser {
 }
 
 export type CodespaceState =
-  | 'Available'
-  | 'Unavailable'
-  | 'Deleted'
-  | 'Starting'
-  | 'Stopping'
-  | 'Rebuilding'
-  | 'ShuttingDown'
-  | 'Shutdown'
-  | 'Failed'
+  | "Available"
+  | "Unavailable"
+  | "Deleted"
+  | "Starting"
+  | "Stopping"
+  | "Rebuilding"
+  | "ShuttingDown"
+  | "Shutdown"
+  | "Failed"
   | (string & {});
 
 export interface Codespace {
@@ -83,22 +83,22 @@ export interface WorkflowRun {
   branch: string | null;
   event: string;
   status:
-    | 'queued'
-    | 'in_progress'
-    | 'completed'
-    | 'waiting'
-    | 'requested'
-    | 'pending'
+    | "queued"
+    | "in_progress"
+    | "completed"
+    | "waiting"
+    | "requested"
+    | "pending"
     | (string & {});
   conclusion:
-    | 'success'
-    | 'failure'
-    | 'cancelled'
-    | 'skipped'
-    | 'timed_out'
-    | 'action_required'
-    | 'neutral'
-    | 'startup_failure'
+    | "success"
+    | "failure"
+    | "cancelled"
+    | "skipped"
+    | "timed_out"
+    | "action_required"
+    | "neutral"
+    | "startup_failure"
     | (string & {})
     | null;
   runNumber: number;
@@ -109,7 +109,7 @@ export interface WorkflowRun {
 }
 
 // お気に入りリポジトリのオープンな PR
-export type PullReview = 'approved' | 'changes_requested' | 'review_required';
+export type PullReview = "approved" | "changes_requested" | "review_required";
 
 export interface PullRequest {
   number: number;
@@ -151,24 +151,24 @@ export interface RepoCandidatesResponse {
 }
 
 // Cloudflare Workers Builds（Git 連携している Worker のビルド）
-export type WorkersPlan = 'free' | 'paid';
+export type WorkersPlan = "free" | "paid";
 
 export interface WorkerBuild {
   id: string;
   worker: string;
-  status: 'queued' | 'initializing' | 'running' | 'stopped' | (string & {});
+  status: "queued" | "initializing" | "running" | "stopped" | (string & {});
   outcome:
-    | 'success'
-    | 'fail'
-    | 'skipped'
-    | 'cancelled'
-    | 'terminated'
+    | "success"
+    | "fail"
+    | "skipped"
+    | "cancelled"
+    | "terminated"
     | (string & {})
     | null;
   branch: string | null;
   commitHash: string | null;
   commitMessage: string | null;
-  source: 'push' | 'pull_request' | 'manual' | 'api' | (string & {}) | null;
+  source: "push" | "pull_request" | "manual" | "api" | (string & {}) | null;
   repo: string | null;
   createdAt: string;
   startedAt: string | null;
@@ -193,23 +193,23 @@ export interface WorkersBuildsSummary {
 
 // Cloudflare の無料枠の使用量（GraphQL Analytics）
 export const CLOUDFLARE_DAILY_KEYS = [
-  'workersRequests',
-  'workersAiNeurons',
-  'd1RowsRead',
-  'd1RowsWritten',
-  'kvReads',
-  'kvWrites',
-  'kvDeletes',
-  'kvLists',
+  "workersRequests",
+  "workersAiNeurons",
+  "d1RowsRead",
+  "d1RowsWritten",
+  "kvReads",
+  "kvWrites",
+  "kvDeletes",
+  "kvLists",
 ] as const;
 export type CloudflareDailyKey = (typeof CLOUDFLARE_DAILY_KEYS)[number];
 
 export const CLOUDFLARE_MONTHLY_KEYS = [
-  'r2StorageGb',
-  'r2ClassA',
-  'r2ClassB',
-  'd1StorageGb',
-  'kvStorageGb',
+  "r2StorageGb",
+  "r2ClassA",
+  "r2ClassB",
+  "d1StorageGb",
+  "kvStorageGb",
 ] as const;
 export type CloudflareMonthlyKey = (typeof CLOUDFLARE_MONTHLY_KEYS)[number];
 
@@ -226,15 +226,15 @@ export interface CloudflareUsage {
 // 取れなかったときもパネルの枠は同じまま出し、中身だけこの状態で差し替える
 
 export type SectionState<T> =
-  | { status: 'ok'; data: T }
+  | { status: "ok"; data: T }
   /** トークンなどが未設定。setting には足りない設定名が入る */
-  | { status: 'unconfigured'; setting: string }
+  | { status: "unconfigured"; setting: string }
   /** 401/403。permission には足りない権限名が入る */
-  | { status: 'forbidden'; permission: string; message: string }
-  | { status: 'error'; message: string };
+  | { status: "forbidden"; permission: string; message: string }
+  | { status: "error"; message: string };
 
 export const okData = <T>(s: SectionState<T> | undefined): T | null =>
-  s?.status === 'ok' ? s.data : null;
+  s?.status === "ok" ? s.data : null;
 
 // API トークンの期限（設定ページとダッシュボードの警告に使う）
 export interface TokenInfo {
@@ -243,14 +243,14 @@ export interface TokenInfo {
 }
 
 // GitHub・Cloudflare の公式ステータスページ（Atlassian Statuspage）の状態
-export type StatusService = 'github' | 'cloudflare';
+export type StatusService = "github" | "cloudflare";
 
 /** operational 以外の状態 */
 export type ComponentStatus =
-  | 'degraded_performance'
-  | 'partial_outage'
-  | 'major_outage'
-  | 'under_maintenance';
+  | "degraded_performance"
+  | "partial_outage"
+  | "major_outage"
+  | "under_maintenance";
 
 export interface ServiceIncident {
   id: string;
@@ -298,8 +298,8 @@ export interface DashboardResponse {
  * 1回の Worker 呼び出しのサブリクエスト上限に収まるよう GET /api/workers-builds に分けている。
  * クライアントで2つをまとめて DashboardResponse にする
  */
-export type DashboardApiResponse = Omit<DashboardResponse, 'cloudflare'> & {
-  cloudflare: Omit<DashboardResponse['cloudflare'], 'builds'>;
+export type DashboardApiResponse = Omit<DashboardResponse, "cloudflare"> & {
+  cloudflare: Omit<DashboardResponse["cloudflare"], "builds">;
 };
 
 // GET /api/workers-builds
@@ -333,5 +333,5 @@ export interface PushPayload {
 }
 
 // 非GETの /api/* に必須のヘッダー（CSRF対策：カスタムヘッダーはクロスオリジンでは送れない）
-export const CSRF_HEADER = 'X-Requested-With';
-export const CSRF_VALUE = 'codespacedash';
+export const CSRF_HEADER = "X-Requested-With";
+export const CSRF_VALUE = "codespacedash";

@@ -2,15 +2,15 @@ import type {
   TokenInfo,
   WorkerBuild,
   WorkersBuildsSummary,
-} from '../../shared/types';
-import type { Env } from '../env';
+} from "../../shared/types";
+import type { Env } from "../env";
 import {
   type AccountLimits,
   billingPeriod,
   detectPlan,
   type Period,
   usedMinutes,
-} from './workersBuilds';
+} from "./workersBuilds";
 
 export class CloudflareError extends Error {
   constructor(
@@ -31,14 +31,14 @@ interface Envelope<T> {
   result_info?: { page?: number; total_pages?: number };
 }
 
-const API = 'https://api.cloudflare.com/client/v4';
+const API = "https://api.cloudflare.com/client/v4";
 
 /** url は API のベースからのパス（アカウント単位なら /accounts/{id}/…） */
 const cfFetch = async <T>(token: string, url: string): Promise<Envelope<T>> => {
   const res = await fetch(`${API}${url}`, {
     headers: {
       Authorization: `Bearer ${token}`,
-      'User-Agent': 'codespacedash',
+      "User-Agent": "codespacedash",
     },
   });
   let body: Envelope<T> | null = null;
@@ -53,7 +53,7 @@ const cfFetch = async <T>(token: string, url: string): Promise<Envelope<T>> => {
     }
     // 「Invalid token」は 400 で返ることもあるので、権限不足（403）として扱う
     const forbidden =
-      res.status === 401 || res.status === 403 || /token/i.test(detail ?? '');
+      res.status === 401 || res.status === 403 || /token/i.test(detail ?? "");
     throw new CloudflareError(forbidden ? 403 : res.status, message);
   }
   return body;
@@ -64,7 +64,7 @@ const cf = async <T>(env: Env, path: string): Promise<Envelope<T>> => {
   if (!token || !account) {
     throw new CloudflareError(
       500,
-      'CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID が設定されていません',
+      "CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID が設定されていません",
     );
   }
   return cfFetch<T>(token, `/accounts/${encodeURIComponent(account)}${path}`);
@@ -73,7 +73,7 @@ const cf = async <T>(env: Env, path: string): Promise<Envelope<T>> => {
 // ── トークンの期限 ──
 
 interface RawTokenVerify {
-  status: 'active' | 'disabled' | 'expired' | (string & {});
+  status: "active" | "disabled" | "expired" | (string & {});
   expires_on?: string | null;
 }
 
@@ -84,13 +84,13 @@ interface RawTokenVerify {
 export const getCloudflareToken = async (env: Env): Promise<TokenInfo> => {
   const token = env.CLOUDFLARE_API_TOKEN;
   if (!token) {
-    throw new CloudflareError(500, 'CLOUDFLARE_API_TOKEN が設定されていません');
+    throw new CloudflareError(500, "CLOUDFLARE_API_TOKEN が設定されていません");
   }
   const { result } = await cfFetch<RawTokenVerify>(
     token,
-    '/user/tokens/verify',
+    "/user/tokens/verify",
   );
-  if (result.status !== 'active' && result.status !== 'expired') {
+  if (result.status !== "active" && result.status !== "expired") {
     throw new CloudflareError(
       403,
       `CLOUDFLARE_API_TOKEN が無効です（${result.status}）`,
@@ -179,7 +179,7 @@ const workersWithBuilds = async (env: Env, scripts: RawScript[]) => {
       builds?: Record<string, RawBuild> | RawBuild[];
     }>(
       env,
-      `/builds/builds/latest?external_script_ids=${ids.map(encodeURIComponent).join(',')}`,
+      `/builds/builds/latest?external_script_ids=${ids.map(encodeURIComponent).join(",")}`,
     );
     const builds = res.result?.builds ?? {};
     if (Array.isArray(builds)) {
@@ -258,7 +258,7 @@ const listPreviewBuilds = async (
         ),
       ),
   );
-  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  return results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 };
 
 /** 1つの Worker のビルド（本番 + Preview）。本番の一覧が取れなければエラー */
@@ -280,7 +280,7 @@ const listBuilds = async (env: Env, script: RawScript, period: Period) => {
 const getLimits = async (env: Env): Promise<AccountLimits | null> => {
   try {
     return (
-      (await cf<AccountLimits>(env, '/builds/account/limits')).result ?? {}
+      (await cf<AccountLimits>(env, "/builds/account/limits")).result ?? {}
     );
   } catch {
     // limits が取れなくてもビルド一覧は出す（プランは自動判定できないだけ）
@@ -290,12 +290,12 @@ const getLimits = async (env: Env): Promise<AccountLimits | null> => {
 
 const fetchSummary = async (env: Env): Promise<WorkersBuildsSummary> => {
   const [scriptsRes, limits] = await Promise.all([
-    cf<RawScript[]>(env, '/workers/scripts'),
+    cf<RawScript[]>(env, "/workers/scripts"),
     getLimits(env),
   ]);
   const period = billingPeriod(
     limits?.build_minutes_refresh_on,
-    env.TIMEZONE ?? 'Asia/Tokyo',
+    env.TIMEZONE ?? "Asia/Tokyo",
   );
   const scripts = await workersWithBuilds(
     env,
@@ -306,13 +306,13 @@ const fetchSummary = async (env: Env): Promise<WorkersBuildsSummary> => {
     scripts.slice(0, WORKERS_LIMIT).map((s) => listBuilds(env, s, period)),
   );
   const failures = results.filter(
-    (r): r is PromiseRejectedResult => r.status === 'rejected',
+    (r): r is PromiseRejectedResult => r.status === "rejected",
   );
   if (scripts.length > 0 && failures.length === results.length) {
     throw failures[0].reason;
   }
   const all = results
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -337,8 +337,8 @@ export const getWorkersBuilds = async (
   if (memo && Date.now() - memo.at < CACHE_SEC * 1000) {
     return memo.data;
   }
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://codespacedash.internal/workers-builds');
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request("https://codespacedash.internal/workers-builds");
   const hit = cache ? await cache.match(key) : undefined;
   if (hit) {
     const data = await hit.json<WorkersBuildsSummary>();
@@ -351,8 +351,8 @@ export const getWorkersBuilds = async (
     key,
     new Response(JSON.stringify(data), {
       headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': `max-age=${CACHE_SEC}`,
+        "Content-Type": "application/json",
+        "Cache-Control": `max-age=${CACHE_SEC}`,
       },
     }),
   );

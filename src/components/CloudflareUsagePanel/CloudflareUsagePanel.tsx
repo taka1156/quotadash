@@ -1,9 +1,9 @@
-import { usageErrorDetails } from '@/lib/cloudflareUsage';
-import { statusText } from '@/lib/sectionStatus';
-import type { SectionState } from '@/lib/types';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { errorList, footNote, list } from './style.css';
+import { usageErrorDetails } from "@/lib/cloudflareUsage";
+import { statusText } from "@/lib/sectionStatus";
+import type { SectionState } from "@/lib/types";
+import { BasePanel } from "../shared/BasePanel/BasePanel";
+import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
+import { errorList, footNote, list } from "./style.css";
 
 export interface UsageItem {
   key: string;
@@ -23,7 +23,7 @@ interface Props {
 }
 
 /** 取れなかった項目のエラー文。本番でしか確かめられないので、画面で原因を読めるようにする */
-const ErrorDetails = ({ items, values }: Pick<Props, 'items' | 'values'>) => {
+const ErrorDetails = ({ items, values }: Pick<Props, "items" | "values">) => {
   const d = usageErrorDetails(items, values);
   if (!d) {
     return null;
@@ -55,7 +55,7 @@ export const CloudflareUsagePanel = ({
     <div className={list}>
       {items.map((item) => {
         const v = values?.[item.key];
-        return v?.status === 'ok' ? (
+        return v?.status === "ok" ? (
           <QuotaBar
             key={item.key}
             label={item.label}
@@ -71,9 +71,9 @@ export const CloudflareUsagePanel = ({
             unit={item.unit}
             unavailable={
               !v
-                ? '未対応'
-                : v.status === 'forbidden'
-                  ? '権限不足'
+                ? "未対応"
+                : v.status === "forbidden"
+                  ? "権限不足"
                   : statusText(v)
             }
           />

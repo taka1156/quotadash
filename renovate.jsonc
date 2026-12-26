@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:recommended", "group:vitePlus"],
   "baseBranchPatterns": ["develop"],
   "timezone": "Asia/Tokyo",
   "schedule": ["* 20-23 * * 5"],

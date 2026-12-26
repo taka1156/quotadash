@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId } from "react";
 import {
   DEBUG_SECTION_STATES,
   DEBUG_SERVICE_STATUSES,
@@ -8,8 +8,8 @@ import {
   EMPTY_DEBUG,
   SAMPLE_DEBUG,
   type Settings,
-} from '@/hooks/useSettings';
-import type { ResolvedPlans } from '@/lib/debug';
+} from "@/hooks/useSettings";
+import type { ResolvedPlans } from "@/lib/debug";
 import {
   COPILOT_PLAN_KEYS,
   COPILOT_PLANS,
@@ -17,9 +17,9 @@ import {
   GITHUB_PLANS,
   WORKERS_PLAN_KEYS,
   WORKERS_PLANS,
-} from '@/lib/plans';
-import { IS_STATIC_PREVIEW } from '@/lib/preview';
-import { STATUS_LABEL } from '@/lib/serviceStatus';
+} from "@/lib/plans";
+import { IS_STATIC_PREVIEW } from "@/lib/preview";
+import { STATUS_LABEL } from "@/lib/serviceStatus";
 import {
   actions,
   control,
@@ -29,13 +29,13 @@ import {
   rowHint,
   smallBtn,
   switchRow,
-} from './style.css';
+} from "./style.css";
 
 const STATE_LABEL: Record<DebugSectionState, string> = {
-  '': '実データどおり',
-  unconfigured: '未設定',
-  forbidden: '権限不足',
-  error: '取得エラー',
+  "": "実データどおり",
+  unconfigured: "未設定",
+  forbidden: "権限不足",
+  error: "取得エラー",
 };
 
 const NumberRow = ({
@@ -43,7 +43,7 @@ const NumberRow = ({
   hint,
   value,
   onChange,
-  step = 'any',
+  step = "any",
 }: {
   label: string;
   hint: string;
@@ -65,7 +65,7 @@ const NumberRow = ({
         inputMode="decimal"
         min={0}
         step={step}
-        placeholder={IS_STATIC_PREVIEW ? '0' : '実データ'}
+        placeholder={IS_STATIC_PREVIEW ? "0" : "実データ"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -125,13 +125,13 @@ export const PlansSection = ({
       <SelectRow
         label="GitHub"
         hint={
-          settings.githubPlan === 'auto'
+          settings.githubPlan === "auto"
             ? `API から判定: ${GITHUB_PLANS[plans.githubDetected].label}`
             : undefined
         }
         value={settings.githubPlan}
         options={[
-          { value: 'auto', label: '自動' },
+          { value: "auto", label: "自動" },
           ...GITHUB_PLAN_KEYS.map((k) => ({
             value: k,
             label: GITHUB_PLANS[k].label,
@@ -142,13 +142,13 @@ export const PlansSection = ({
       <SelectRow
         label="Cloudflare Workers"
         hint={
-          settings.workersPlan === 'auto'
+          settings.workersPlan === "auto"
             ? `API から推定: ${WORKERS_PLANS[plans.workersDetected].label}`
             : undefined
         }
         value={settings.workersPlan}
         options={[
-          { value: 'auto', label: '自動' },
+          { value: "auto", label: "自動" },
           ...WORKERS_PLAN_KEYS.map((k) => ({
             value: k,
             label: WORKERS_PLANS[k].label,
@@ -179,7 +179,7 @@ export const DebugSection = ({
   onChangeDebug: (patch: Partial<DebugSettings>) => void;
 }) => {
   const on = debug.enabled;
-  const fallback = { value: '' as const, label: '設定どおり' };
+  const fallback = { value: "" as const, label: "設定どおり" };
   return (
     <>
       <label className={switchRow}>
@@ -215,7 +215,7 @@ export const DebugSection = ({
           value={debug.serviceStatus}
           options={DEBUG_SERVICE_STATUSES.map((v) => ({
             value: v,
-            label: v ? STATUS_LABEL[v] : '実データどおり',
+            label: v ? STATUS_LABEL[v] : "実データどおり",
           }))}
           onChange={(v) => onChangeDebug({ serviceStatus: v })}
         />
@@ -264,8 +264,8 @@ export const DebugSection = ({
       <fieldset className={group} disabled={!on}>
         <p className={legend}>
           {IS_STATIC_PREVIEW
-            ? '疑似的な使用量'
-            : '疑似的な使用量（空欄 = 実データ）'}
+            ? "疑似的な使用量"
+            : "疑似的な使用量（空欄 = 実データ）"}
         </p>
         <NumberRow
           label="Codespaces"

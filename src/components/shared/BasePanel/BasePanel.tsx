@@ -1,4 +1,4 @@
-import { ScopedIssueStrips } from '../ServiceStatus/ServiceStatus';
+import { ScopedIssueStrips } from "../ServiceStatus/ServiceStatus";
 import {
   panel,
   panelBody,
@@ -6,7 +6,7 @@ import {
   panelSub,
   panelTitle,
   statBadge,
-} from './style.css';
+} from "./style.css";
 
 /** すべてのパネルの共通の枠（ヘッダー + 中身）。中身が取れなくても枠の大きさは変えない */
 export const BasePanel = ({

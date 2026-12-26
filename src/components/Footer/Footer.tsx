@@ -1,6 +1,6 @@
-import { footer, footerLink } from './style.css';
+import { footer, footerLink } from "./style.css";
 
-export const REPOSITORY_URL = 'https://github.com/taka1156/quotadash';
+export const REPOSITORY_URL = "https://github.com/taka1156/quotadash";
 
 /** ページの一番下に出すフッター（コピーライトとリポジトリへのリンク） */
 export const Footer = () => (

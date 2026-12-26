@@ -8,18 +8,18 @@ import type {
   WorkerBuild,
   WorkersBuildsSummary,
   WorkflowRun,
-} from '@/lib/types';
+} from "@/lib/types";
 
 /** テストの「今」。各テストは vi.setSystemTime(NOW) で固定する */
-export const NOW = new Date('2026-11-27T05:00:00Z');
+export const NOW = new Date("2026-11-27T05:00:00Z");
 
 export const ago = (min: number) =>
   new Date(NOW.getTime() - min * 60_000).toISOString();
 
 export const usageItem = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
-  product: 'codespaces',
-  sku: '',
-  unitType: '',
+  product: "codespaces",
+  sku: "",
+  unitType: "",
   pricePerUnit: 0,
   grossQuantity: 0,
   grossAmount: 0,
@@ -33,66 +33,66 @@ export const usageItem = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
 export const premiumItem = (
   p: Partial<PremiumRequestItem>,
 ): PremiumRequestItem => ({
-  ...usageItem({ product: 'copilot', unitType: 'ai-credits' }),
-  model: 'gpt-5',
+  ...usageItem({ product: "copilot", unitType: "ai-credits" }),
+  model: "gpt-5",
   ...p,
 });
 
 export const codespace = (p: Partial<Codespace> = {}): Codespace => ({
   id: 1,
-  name: 'cs-1',
-  display_name: 'CS 1',
-  state: 'Available',
+  name: "cs-1",
+  display_name: "CS 1",
+  state: "Available",
   machine: {
-    name: 'basicLinux32gb',
-    display_name: '2 cores',
+    name: "basicLinux32gb",
+    display_name: "2 cores",
     cpus: 2,
     memory_in_bytes: 8 * 1024 ** 3,
     storage_in_bytes: 32 * 1024 ** 3,
   },
-  repository: { full_name: 'me/app', html_url: 'https://github.com/me/app' },
+  repository: { full_name: "me/app", html_url: "https://github.com/me/app" },
   created_at: ago(600),
   last_used_at: ago(10),
-  location: 'EastUs',
+  location: "EastUs",
   retention_expires_at: null,
   idle_timeout_minutes: 30,
-  web_url: 'https://github.com/codespaces/cs-1',
+  web_url: "https://github.com/codespaces/cs-1",
   has_unpushed_changes: false,
   ...p,
 });
 
 export const run = (p: Partial<WorkflowRun> = {}): WorkflowRun => ({
   id: 1,
-  repo: 'me/app',
+  repo: "me/app",
   private: false,
-  workflowName: 'CI',
-  title: 'feat: x',
-  branch: 'main',
-  event: 'push',
-  status: 'completed',
-  conclusion: 'success',
+  workflowName: "CI",
+  title: "feat: x",
+  branch: "main",
+  event: "push",
+  status: "completed",
+  conclusion: "success",
   runNumber: 7,
   createdAt: ago(10),
   startedAt: ago(10),
   updatedAt: ago(8),
-  htmlUrl: 'https://github.com/me/app/actions/runs/1',
+  htmlUrl: "https://github.com/me/app/actions/runs/1",
   ...p,
 });
 
 export const build = (p: Partial<WorkerBuild> = {}): WorkerBuild => ({
-  id: 'b1',
-  worker: 'site',
-  status: 'stopped',
-  outcome: 'success',
-  branch: 'main',
-  commitHash: 'abcdef1234567',
-  commitMessage: 'feat: y',
-  source: 'push',
-  repo: 'me/site',
+  id: "b1",
+  worker: "site",
+  status: "stopped",
+  outcome: "success",
+  branch: "main",
+  commitHash: "abcdef1234567",
+  commitMessage: "feat: y",
+  source: "push",
+  repo: "me/site",
   createdAt: ago(30),
   startedAt: ago(30),
   stoppedAt: ago(28),
-  dashboardUrl: 'https://dash.cloudflare.com/b1',
+  dashboardUrl: "https://dash.cloudflare.com/b1",
   ...p,
 });
 
@@ -103,30 +103,30 @@ export const buildsSummary = (
   workerCount: 1,
   usedMinutes: 120,
   period: {
-    start: '2026-11-01T00:00:00+09:00',
-    end: '2026-12-01T00:00:00+09:00',
+    start: "2026-11-01T00:00:00+09:00",
+    end: "2026-12-01T00:00:00+09:00",
   },
-  detectedPlan: 'free',
+  detectedPlan: "free",
   limitReached: false,
   ...p,
 });
 
-const ok = <T>(data: T) => ({ status: 'ok' as const, data });
+const ok = <T>(data: T) => ({ status: "ok" as const, data });
 
 export const dashboard = (
   p: {
-    github?: Partial<DashboardResponse['github']>;
-    cloudflare?: Partial<DashboardResponse['cloudflare']>;
-  } & Partial<Omit<DashboardResponse, 'github' | 'cloudflare'>> = {},
+    github?: Partial<DashboardResponse["github"]>;
+    cloudflare?: Partial<DashboardResponse["cloudflare"]>;
+  } & Partial<Omit<DashboardResponse, "github" | "cloudflare">> = {},
 ): DashboardResponse => {
   const { github, cloudflare, ...rest } = p;
   return {
     user: {
-      login: 'me',
-      name: 'Me',
-      avatar_url: 'https://avatars.example.com/me',
-      html_url: 'https://github.com/me',
-      plan: 'free',
+      login: "me",
+      name: "Me",
+      avatar_url: "https://avatars.example.com/me",
+      html_url: "https://github.com/me",
+      plan: "free",
     },
     github: {
       codespaces: ok([codespace()]),
@@ -137,13 +137,13 @@ export const dashboard = (
     },
     cloudflare: {
       builds: ok(buildsSummary()),
-      usage: { status: 'unconfigured', setting: 'CLOUDFLARE_API_TOKEN' },
+      usage: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
       ...cloudflare,
     },
     // 期限まで余裕がある（警告は出ない）
     tokens: {
-      github: ok({ expiresAt: '2027-01-26T05:00:00.000Z' }),
-      cloudflare: { status: 'unconfigured', setting: 'CLOUDFLARE_API_TOKEN' },
+      github: ok({ expiresAt: "2027-01-26T05:00:00.000Z" }),
+      cloudflare: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
     },
     // どちらも正常（障害の表示は出ない）
     serviceStatus: { github: [], cloudflare: [] },
@@ -155,11 +155,11 @@ export const dashboard = (
 
 export const pull = (p: Partial<PullRequest> = {}): PullRequest => ({
   number: 12,
-  title: 'feat: PR タブ',
-  url: 'https://github.com/me/app/pull/12',
+  title: "feat: PR タブ",
+  url: "https://github.com/me/app/pull/12",
   draft: false,
-  author: 'me',
-  branch: 'feat/pulls',
+  author: "me",
+  branch: "feat/pulls",
   createdAt: ago(60 * 24),
   updatedAt: ago(30),
   review: null,
@@ -170,9 +170,9 @@ export const pull = (p: Partial<PullRequest> = {}): PullRequest => ({
 export const repoPulls = (p: Partial<RepoPulls> = {}): RepoPulls => {
   const pulls = p.pulls ?? [pull()];
   return {
-    repo: 'me/app',
+    repo: "me/app",
     found: true,
-    url: 'https://github.com/me/app',
+    url: "https://github.com/me/app",
     private: false,
     totalCount: pulls.length,
     pulls,

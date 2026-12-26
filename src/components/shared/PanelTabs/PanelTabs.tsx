@@ -1,6 +1,6 @@
-import clsx from 'clsx';
-import { type KeyboardEvent, useId } from 'react';
-import { dot, outageMark, tab, tabs } from './style.css';
+import clsx from "clsx";
+import { type KeyboardEvent, useId } from "react";
+import { dot, outageMark, tab, tabs } from "./style.css";
 
 export interface PanelTab<K extends string> {
   key: K;
@@ -30,13 +30,13 @@ export const PanelTabs = <K extends string>({
 }) => {
   const id = useId();
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
       return;
     }
     const i = items.findIndex((t) => t.key === current);
     const next =
       items[
-        (i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length
+        (i + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length
       ];
     onChange(next.key);
     document.getElementById(`${id}-${next.key}`)?.focus();

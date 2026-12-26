@@ -32,7 +32,7 @@
   // 人によって違う値はここに書かず、ダッシュボードの「設定 → 変数とシークレット」で設定する:
   //   ACCESS_TEAM_DOMAIN  例: yourteam.cloudflareaccess.com
   //   ACCESS_AUD          Access アプリケーションの AUD タグ
-  //   VAPID_PUBLIC_KEY    pnpm vapid で出た Public Key
+  //   VAPID_PUBLIC_KEY    vp run vapid で出た Public Key
   //   VAPID_SUBJECT       https://自分のサイト または mailto:メールアドレス
   // シークレット（種類を「シークレット」にする）:
   //   GITHUB_TOKEN

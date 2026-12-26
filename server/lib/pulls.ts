@@ -3,18 +3,18 @@ import {
   MAX_FAVORITES,
   normalizeRepo,
   uniqueRepos,
-} from '../../shared/repos';
-import type { PullRequest, PullReview, RepoPulls } from '../../shared/types';
-import type { Env } from '../env';
-import { GithubError, gh } from './github';
+} from "../../shared/repos";
+import type { PullRequest, PullReview, RepoPulls } from "../../shared/types";
+import type { Env } from "../env";
+import { GithubError, gh } from "./github";
 
 /** 1リポジトリあたりに返す PR の数（総数は totalCount で別に返す） */
 export const PULLS_PER_REPO = 10;
 
 /** クエリの repos=owner/a,owner/b を検証して配列にする。不正なら 400 */
 export const parseRepoList = (raw: string | undefined): string[] => {
-  const list = (raw ?? '')
-    .split(',')
+  const list = (raw ?? "")
+    .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
   const repos = list.map(normalizeRepo);
@@ -40,7 +40,7 @@ interface RawPull {
   createdAt: string;
   updatedAt: string;
   headRefName: string;
-  reviewDecision: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null;
+  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
   author: { login: string } | null;
   comments: { totalCount: number };
 }
@@ -57,10 +57,10 @@ interface GraphqlResponse {
   errors?: { type?: string; message: string }[];
 }
 
-const REVIEW: Record<NonNullable<RawPull['reviewDecision']>, PullReview> = {
-  APPROVED: 'approved',
-  CHANGES_REQUESTED: 'changes_requested',
-  REVIEW_REQUIRED: 'review_required',
+const REVIEW: Record<NonNullable<RawPull["reviewDecision"]>, PullReview> = {
+  APPROVED: "approved",
+  CHANGES_REQUESTED: "changes_requested",
+  REVIEW_REQUIRED: "review_required",
 };
 
 const toPull = (p: RawPull): PullRequest => ({
@@ -92,14 +92,14 @@ export const buildQuery = (repos: string[]) => {
   const vars: Record<string, string> = {};
   const defs: string[] = [];
   const parts = repos.map((repo, i) => {
-    const [owner, name] = repo.split('/');
+    const [owner, name] = repo.split("/");
     vars[`o${i}`] = owner;
     vars[`n${i}`] = name;
     defs.push(`$o${i}: String!`, `$n${i}: String!`);
     return `r${i}: repository(owner: $o${i}, name: $n${i}) {${FIELDS}\n}`;
   });
   return {
-    query: `query(${defs.join(', ')}) {\n${parts.join('\n')}\n}`,
+    query: `query(${defs.join(", ")}) {\n${parts.join("\n")}\n}`,
     variables: vars,
   };
 };
@@ -112,16 +112,16 @@ export const listPullRequests = async (
   if (repos.length === 0) {
     return [];
   }
-  const res = await gh<GraphqlResponse>(env, '/graphql', {
-    method: 'POST',
+  const res = await gh<GraphqlResponse>(env, "/graphql", {
+    method: "POST",
     body: JSON.stringify(buildQuery(repos)),
   });
   // 見つからないリポジトリは NOT_FOUND のエラーと null になるだけなので、data があれば続ける
   if (!res.data) {
     const e = res.errors?.[0];
     throw new GithubError(
-      e?.type === 'FORBIDDEN' ? 403 : 502,
-      `GitHub GraphQL: ${e?.message ?? 'データがありません'}`,
+      e?.type === "FORBIDDEN" ? 403 : 502,
+      `GitHub GraphQL: ${e?.message ?? "データがありません"}`,
     );
   }
   const data = res.data;
@@ -160,7 +160,7 @@ export const listRepoCandidates = async (env: Env): Promise<string[]> => {
   }
   const raw = await gh<{ full_name: string; archived: boolean }[]>(
     env,
-    '/user/repos?sort=pushed&direction=desc&per_page=100',
+    "/user/repos?sort=pushed&direction=desc&per_page=100",
   );
   const repos = raw
     .filter((r) => !r.archived && isRepoName(r.full_name))

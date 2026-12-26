@@ -7,7 +7,7 @@ export const MAX_FAVORITES = 30;
 const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
 
 export const isRepoName = (v: unknown): v is string =>
-  typeof v === 'string' && REPO.test(v) && !/\/\.{1,2}$/.test(v);
+  typeof v === "string" && REPO.test(v) && !/\/\.{1,2}$/.test(v);
 
 /**
  * 入力を owner/repo にそろえる。GitHub の URL（https://github.com/owner/repo/pulls など）や
@@ -16,10 +16,10 @@ export const isRepoName = (v: unknown): v is string =>
 export const normalizeRepo = (input: string): string | null => {
   const s = input
     .trim()
-    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
-    .replace(/[?#].*$/, '');
-  const [owner, name = ''] = s.split('/');
-  const repo = `${owner}/${name.replace(/\.git$/i, '')}`;
+    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "")
+    .replace(/[?#].*$/, "");
+  const [owner, name = ""] = s.split("/");
+  const repo = `${owner}/${name.replace(/\.git$/i, "")}`;
   return isRepoName(repo) ? repo : null;
 };
 

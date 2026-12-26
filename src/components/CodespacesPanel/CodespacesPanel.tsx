@@ -1,13 +1,13 @@
-import clsx from 'clsx';
-import { useState } from 'react';
-import { codespacesFreeHours, codespacesQuota } from '@/lib/codespacesQuota';
-import { UNKNOWN } from '@/lib/format';
-import { GITHUB_PLANS, type GithubPlan } from '@/lib/plans';
-import { statusText } from '@/lib/sectionStatus';
-import type { BillingUsageSummary, Codespace, SectionState } from '@/lib/types';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
+import clsx from "clsx";
+import { useState } from "react";
+import { codespacesFreeHours, codespacesQuota } from "@/lib/codespacesQuota";
+import { UNKNOWN } from "@/lib/format";
+import { GITHUB_PLANS, type GithubPlan } from "@/lib/plans";
+import { statusText } from "@/lib/sectionStatus";
+import type { BillingUsageSummary, Codespace, SectionState } from "@/lib/types";
+import { BasePanel } from "../shared/BasePanel/BasePanel";
+import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
+import { StatusNote } from "../shared/StatusNote/StatusNote";
 import {
   csActions,
   csBtn,
@@ -36,38 +36,38 @@ import {
   stateStartingBadge,
   stateStopping,
   stateStoppingBadge,
-} from './style.css';
+} from "./style.css";
 
 const STATE_LABEL: Record<string, string> = {
-  Available: '稼働中',
-  Starting: '起動中',
-  Stopping: '停止中',
-  Rebuilding: '再構築中',
-  ShuttingDown: 'シャットダウン中',
-  Shutdown: '停止',
-  Failed: 'エラー',
-  Deleted: '削除済み',
-  Unavailable: '利用不可',
+  Available: "稼働中",
+  Starting: "起動中",
+  Stopping: "停止中",
+  Rebuilding: "再構築中",
+  ShuttingDown: "シャットダウン中",
+  Shutdown: "停止",
+  Failed: "エラー",
+  Deleted: "削除済み",
+  Unavailable: "利用不可",
 };
 
-type Tone = 'available' | 'starting' | 'stopping' | 'failed' | 'idle';
+type Tone = "available" | "starting" | "stopping" | "failed" | "idle";
 
 const toneOf = (state: string): Tone => {
   switch (state) {
-    case 'Available':
-      return 'available';
-    case 'Starting':
-    case 'Rebuilding':
-      return 'starting';
-    case 'Stopping':
-    case 'ShuttingDown':
-      return 'stopping';
-    case 'Failed':
-    case 'Deleted':
-    case 'Unavailable':
-      return 'failed';
+    case "Available":
+      return "available";
+    case "Starting":
+    case "Rebuilding":
+      return "starting";
+    case "Stopping":
+    case "ShuttingDown":
+      return "stopping";
+    case "Failed":
+    case "Deleted":
+    case "Unavailable":
+      return "failed";
     default:
-      return 'idle';
+      return "idle";
   }
 };
 
@@ -130,7 +130,7 @@ const fmtUntil = (s: string | null) => {
   if (Number.isNaN(days)) {
     return null;
   }
-  return days < 1 ? '1日以内' : `${Math.floor(days)}日後`;
+  return days < 1 ? "1日以内" : `${Math.floor(days)}日後`;
 };
 
 interface Props {
@@ -151,7 +151,7 @@ const Quota = ({
   const { label } = GITHUB_PLANS[plan];
   const hours = `${label} の無料枠（2コア換算）`;
   const storage = `${label} のストレージ枠（停止中も加算）`;
-  if (billing.status !== 'ok') {
+  if (billing.status !== "ok") {
     const why = statusText(billing);
     return (
       <div className={quotaBox}>
@@ -199,7 +199,7 @@ export const CodespacesPanel = ({
   const [stopping, setStopping] = useState<string | null>(null);
   const [stopError, setStopError] = useState<string | null>(null);
 
-  if (state.status !== 'ok') {
+  if (state.status !== "ok") {
     return (
       <BasePanel title="Codespaces" icon="⬡" subTitle="—">
         <Quota billing={billing} plan={plan} />
@@ -208,7 +208,7 @@ export const CodespacesPanel = ({
     );
   }
   const codespaces = state.data;
-  const running = codespaces.filter((c) => c.state === 'Available').length;
+  const running = codespaces.filter((c) => c.state === "Available").length;
   const total = codespaces.length;
   const subTitle = `${running} 稼働中 / ${total} 合計`;
 
@@ -263,10 +263,10 @@ export const CodespacesPanel = ({
         {sorted.map((cs) => {
           const tone = toneOf(cs.state);
           const forgotten =
-            tone === 'available' &&
+            tone === "available" &&
             minutesSince(cs.last_used_at) >= notifyAfterMin;
           const deleteIn =
-            tone === 'available' ? null : fmtUntil(cs.retention_expires_at);
+            tone === "available" ? null : fmtUntil(cs.retention_expires_at);
 
           return (
             <div
@@ -304,8 +304,8 @@ export const CodespacesPanel = ({
                   最終使用: {fmtAgo(cs.last_used_at)}
                   {cs.idle_timeout_minutes
                     ? ` ・ 自動停止 ${cs.idle_timeout_minutes}分`
-                    : ''}
-                  {deleteIn ? ` ・ 自動削除 ${deleteIn}` : ''}
+                    : ""}
+                  {deleteIn ? ` ・ 自動削除 ${deleteIn}` : ""}
                 </span>
                 {forgotten && (
                   <span className={csWarn}>
@@ -328,14 +328,14 @@ export const CodespacesPanel = ({
                 >
                   開く
                 </a>
-                {tone === 'available' && (
+                {tone === "available" && (
                   <button
                     type="button"
                     className={clsx(csBtn, csBtnDanger)}
                     onClick={() => handleStop(cs)}
                     disabled={stopping === cs.name}
                   >
-                    {stopping === cs.name ? '停止中…' : '停止'}
+                    {stopping === cs.name ? "停止中…" : "停止"}
                   </button>
                 )}
               </div>

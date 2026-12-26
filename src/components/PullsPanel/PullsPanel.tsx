@@ -1,14 +1,14 @@
-import clsx from 'clsx';
-import { useId, useState } from 'react';
-import { fmtAgo } from '@/lib/format';
-import { totalPulls } from '@/lib/pulls';
+import clsx from "clsx";
+import { useId, useState } from "react";
+import { fmtAgo } from "@/lib/format";
+import { totalPulls } from "@/lib/pulls";
 import type {
   PullRequest,
   PullReview,
   RepoPulls,
   SectionState,
-} from '@/lib/types';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
+} from "@/lib/types";
+import { StatusNote } from "../shared/StatusNote/StatusNote";
 import {
   body,
   chevron,
@@ -44,7 +44,7 @@ import {
   time,
   title,
   toggle,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   /** 登録した順のお気に入り（owner/repo） */
@@ -56,9 +56,9 @@ interface Props {
 }
 
 const REVIEW: Record<PullReview, { label: string; cls: string }> = {
-  approved: { label: '承認済み', cls: reviewApproved },
-  changes_requested: { label: '変更依頼', cls: reviewChanges },
-  review_required: { label: 'レビュー待ち', cls: reviewRequired },
+  approved: { label: "承認済み", cls: reviewApproved },
+  changes_requested: { label: "変更依頼", cls: reviewChanges },
+  review_required: { label: "レビュー待ち", cls: reviewRequired },
 };
 
 const keyOf = (repo: string) => repo.toLowerCase();
@@ -74,9 +74,9 @@ const PullRow = ({ p }: { p: PullRequest }) => {
     >
       <span
         className={clsx(icon, p.draft ? iconDraft : iconOpen)}
-        title={p.draft ? 'Draft' : 'Open'}
+        title={p.draft ? "Draft" : "Open"}
       >
-        {p.draft ? '◌' : '⇄'}
+        {p.draft ? "◌" : "⇄"}
       </span>
       <span className={pullTitle}>{p.title}</span>
       <span className={time} title={`更新: ${p.updatedAt}`}>
@@ -133,7 +133,7 @@ const RepoAccordion = ({
             className={clsx(count, n > 0 && countActive)}
             title="オープンな PR"
           >
-            {data ? n : '…'}
+            {data ? n : "…"}
           </span>
         </button>
         <a
@@ -191,7 +191,7 @@ export const PullsPanel = ({ favorites, pulls, error }: Props) => {
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
 
   const byRepo = new Map(
-    pulls?.status === 'ok' ? pulls.data.map((r) => [keyOf(r.repo), r]) : [],
+    pulls?.status === "ok" ? pulls.data.map((r) => [keyOf(r.repo), r]) : [],
   );
   const isOpen = (name: string) =>
     openMap[keyOf(name)] ?? (byRepo.get(keyOf(name))?.pulls.length ?? 0) > 0;
@@ -210,7 +210,7 @@ export const PullsPanel = ({ favorites, pulls, error }: Props) => {
             {total !== null && ` · 合計 ${total} 件`}
           </p>
         </div>
-        {favorites.length > 0 && pulls?.status === 'ok' && (
+        {favorites.length > 0 && pulls?.status === "ok" && (
           <div className={headActions}>
             <button
               type="button"
@@ -243,14 +243,14 @@ export const PullsPanel = ({ favorites, pulls, error }: Props) => {
           が出ます
         </div>
       ) : error && !pulls ? (
-        <StatusNote state={{ status: 'error', message: error }} what="PR" />
+        <StatusNote state={{ status: "error", message: error }} what="PR" />
       ) : !pulls ? (
         <div className={repoList} aria-busy="true">
           {favorites.map((f) => (
             <div key={f} className={skeleton} />
           ))}
         </div>
-      ) : pulls.status !== 'ok' ? (
+      ) : pulls.status !== "ok" ? (
         <StatusNote state={pulls} what="PR" />
       ) : (
         <div className={repoList}>

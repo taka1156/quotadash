@@ -1,4 +1,4 @@
-import type { Env } from '../env';
+import type { Env } from "../env";
 
 /** テスト用のメモリ上の KV。put の options（TTL など）も記録する */
 export const fakeKv = (pageSize = Number.POSITIVE_INFINITY) => {
@@ -12,7 +12,7 @@ export const fakeKv = (pageSize = Number.POSITIVE_INFINITY) => {
       if (v === undefined) {
         return null;
       }
-      return type === 'json' ? JSON.parse(v) : v;
+      return type === "json" ? JSON.parse(v) : v;
     },
     async put(key: string, value: string, options?: unknown) {
       store.set(key, value);
@@ -22,7 +22,7 @@ export const fakeKv = (pageSize = Number.POSITIVE_INFINITY) => {
       store.delete(key);
     },
     /** pageSize ごとに cursor（次の開始位置）を付けて返す */
-    async list({ prefix = '', cursor }: { prefix?: string; cursor?: string }) {
+    async list({ prefix = "", cursor }: { prefix?: string; cursor?: string }) {
       const keys = [...store.keys()].filter((k) => k.startsWith(prefix));
       const from = cursor ? Number(cursor) : 0;
       const to = from + pageSize;
@@ -38,10 +38,10 @@ export const fakeKv = (pageSize = Number.POSITIVE_INFINITY) => {
 export type FakeKv = ReturnType<typeof fakeKv>;
 
 export const fakeEnv = (
-  p: Partial<Omit<Env, 'KV'>> & { KV?: FakeKv } = {},
+  p: Partial<Omit<Env, "KV">> & { KV?: FakeKv } = {},
 ): Env & { KV: FakeKv } =>
   ({
-    GITHUB_TOKEN: 'ghp_test',
+    GITHUB_TOKEN: "ghp_test",
     ASSETS: {} as Fetcher,
     ...p,
     KV: p.KV ?? fakeKv(),
@@ -49,16 +49,16 @@ export const fakeEnv = (
 
 /** VAPID 鍵がそろった（プッシュ通知が有効な）設定 */
 export const PUSH_VARS = {
-  VAPID_PUBLIC_KEY: 'pub',
+  VAPID_PUBLIC_KEY: "pub",
   VAPID_PRIVATE_JWK: '{"kty":"EC"}',
-  VAPID_SUBJECT: 'mailto:test@example.com',
+  VAPID_SUBJECT: "mailto:test@example.com",
 } as const;
 
 /** Response を JSON で作る */
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
   });
 
 /** Workers の caches.default の代わり */

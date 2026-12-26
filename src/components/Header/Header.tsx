@@ -1,8 +1,8 @@
-import clsx from 'clsx';
-import { routeHref } from '@/hooks/useRoute';
-import { asset, IS_STATIC_PREVIEW } from '@/lib/preview';
-import type { GithubUser } from '@/lib/types';
-import { Icon } from '../shared/Icon/Icon';
+import clsx from "clsx";
+import { routeHref } from "@/hooks/useRoute";
+import { asset, IS_STATIC_PREVIEW } from "@/lib/preview";
+import type { GithubUser } from "@/lib/types";
+import { Icon } from "../shared/Icon/Icon";
 import {
   alertDot,
   avatar,
@@ -20,7 +20,7 @@ import {
   settingsLink,
   userInfo,
   username,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   user: GithubUser | null;
@@ -47,7 +47,7 @@ export const Header = ({
   <header className={header}>
     <div className={headerLeft}>
       <div className={headerLogo}>
-        <img src={asset('logo.svg')} alt="QuotaDash" />
+        <img src={asset("logo.svg")} alt="QuotaDash" />
       </div>
       {debug && (
         <span className={debugBadge} title="デバッグモード：疑似値を表示中">
@@ -58,7 +58,7 @@ export const Header = ({
     <div className={headerRight}>
       {lastFetched && (
         <span className={lastFetchedStyle}>
-          {lastFetched.toLocaleTimeString('ja-JP')} 更新
+          {lastFetched.toLocaleTimeString("ja-JP")} 更新
         </span>
       )}
       <button
@@ -87,12 +87,12 @@ export const Header = ({
       <a
         className={settingsLink}
         href={routeHref({
-          page: 'settings',
-          section: settingsAlert ? 'tokens' : 'plans',
+          page: "settings",
+          section: settingsAlert ? "tokens" : "plans",
         })}
         title="設定"
         data-tour="settings"
-        aria-label={settingsAlert ? '設定（要確認）' : '設定'}
+        aria-label={settingsAlert ? "設定（要確認）" : "設定"}
       >
         <Icon name="settings" />
         {settingsAlert && <span className={alertDot} />}

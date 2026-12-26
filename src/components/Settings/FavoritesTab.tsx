@@ -1,6 +1,6 @@
-import { type FormEvent, useId, useState } from 'react';
-import { useRepoCandidates } from '@/hooks/usePulls';
-import { MAX_FAVORITES, normalizeRepo } from '../../../shared/repos';
+import { type FormEvent, useId, useState } from "react";
+import { useRepoCandidates } from "@/hooks/usePulls";
+import { MAX_FAVORITES, normalizeRepo } from "../../../shared/repos";
 import {
   control,
   favAdd,
@@ -13,7 +13,7 @@ import {
   legend,
   rowHint,
   smallBtn,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   favorites: string[];
@@ -22,7 +22,7 @@ interface Props {
 
 /** 設定の「お気に入り」タブ：PR タブに出すリポジトリを登録する */
 export const FavoritesTab = ({ favorites, onChange }: Props) => {
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { repos: candidates, error: candidatesError } = useRepoCandidates(true);
   const listId = useId();
@@ -35,7 +35,7 @@ export const FavoritesTab = ({ favorites, onChange }: Props) => {
     e.preventDefault();
     const repo = normalizeRepo(input);
     if (!repo) {
-      setError('owner/repo の形で入力してください');
+      setError("owner/repo の形で入力してください");
       return;
     }
     if (has(repo)) {
@@ -43,7 +43,7 @@ export const FavoritesTab = ({ favorites, onChange }: Props) => {
       return;
     }
     onChange([...favorites, repo]);
-    setInput('');
+    setInput("");
     setError(null);
   };
 
@@ -85,7 +85,7 @@ export const FavoritesTab = ({ favorites, onChange }: Props) => {
         <button
           type="submit"
           className={smallBtn}
-          disabled={full || input.trim() === ''}
+          disabled={full || input.trim() === ""}
         >
           追加
         </button>

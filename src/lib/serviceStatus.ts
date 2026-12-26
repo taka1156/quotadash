@@ -7,4 +7,4 @@ export {
   STATUS_LABEL,
   STATUS_PAGE,
   watchedComponents,
-} from '../../shared/serviceStatus';
+} from "../../shared/serviceStatus";
