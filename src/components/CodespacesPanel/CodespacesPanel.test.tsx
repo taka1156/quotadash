@@ -43,6 +43,11 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
 });
 
+const until = (days: number) =>
+  new Date(NOW.getTime() + days * 86_400_000).toISOString();
+
+let done = () => {};
+
 describe("CodespacesPanel", () => {
   describe("無料枠", () => {
     it("コア時間とストレージの使用量を出す", () => {
@@ -206,9 +211,6 @@ describe("CodespacesPanel", () => {
   });
 
   describe("自動削除", () => {
-    const until = (days: number) =>
-      new Date(NOW.getTime() + days * 86_400_000).toISOString();
-
     it("停止中なら残り日数を出す", () => {
       panel(
         ok([
@@ -294,7 +296,6 @@ describe("CodespacesPanel", () => {
 
     it("確認してから停止し、終わるまでボタンを押せなくする", async () => {
       vi.spyOn(window, "confirm").mockReturnValue(true);
-      let done = () => {};
       const onStop = vi.fn(
         () =>
           new Promise<void>((r) => {

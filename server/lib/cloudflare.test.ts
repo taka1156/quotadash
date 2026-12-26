@@ -84,50 +84,65 @@ describe("workersConfigured", () => {
   });
 });
 
-describe("getWorkersBuilds", () => {
-  const basic = (): Record<string, Route> => ({
-    "/workers/scripts": () =>
-      ok([
-        { id: "site", tag: "tag-site" },
-        { id: "api", tag: "tag-api" },
-        { id: "nogit", tag: "tag-nogit" },
-        // tag がない Worker は対象外
-        { id: "broken", tag: "" },
-      ]),
-    "/builds/account/limits": () =>
-      ok({
-        build_minutes_refresh_on: "2026-12-10T00:00:00Z",
-        has_reached_build_minutes_limit: true,
+const basic = (): Record<string, Route> => ({
+  "/workers/scripts": () =>
+    ok([
+      { id: "site", tag: "tag-site" },
+      { id: "api", tag: "tag-api" },
+      { id: "nogit", tag: "tag-nogit" },
+      // tag がない Worker は対象外
+      { id: "broken", tag: "" },
+    ]),
+  "/builds/account/limits": () =>
+    ok({
+      build_minutes_refresh_on: "2026-12-10T00:00:00Z",
+      has_reached_build_minutes_limit: true,
+    }),
+  "/builds/builds/latest": () =>
+    ok({
+      builds: {
+        "tag-site": { trigger: { external_script_id: "tag-site" } },
+        // trigger がなければキーの tag を使う
+        "tag-api": {},
+      },
+    }),
+  "/builds/workers/tag-site/builds": () =>
+    ok([rawBuild("s1", "2026-11-26T00:00:00Z")], {
+      result_info: { total_pages: 1 },
+    }),
+  "/builds/workers/tag-api/builds": () =>
+    ok([
+      rawBuild("a1", "2026-11-27T00:00:00Z", {
+        status: "running",
+        build_outcome: undefined,
+        initializing_on: null,
+        running_on: "2026-11-27T00:01:00Z",
+        stopped_on: undefined,
+        build_trigger_metadata: null,
       }),
-    "/builds/builds/latest": () =>
-      ok({
-        builds: {
-          "tag-site": { trigger: { external_script_id: "tag-site" } },
-          // trigger がなければキーの tag を使う
-          "tag-api": {},
-        },
+      rawBuild("a2", "2026-11-25T00:00:00Z", {
+        initializing_on: undefined,
+        build_trigger_metadata: {},
       }),
-    "/builds/workers/tag-site/builds": () =>
-      ok([rawBuild("s1", "2026-11-26T00:00:00Z")], {
-        result_info: { total_pages: 1 },
-      }),
-    "/builds/workers/tag-api/builds": () =>
-      ok([
-        rawBuild("a1", "2026-11-27T00:00:00Z", {
-          status: "running",
-          build_outcome: undefined,
-          initializing_on: null,
-          running_on: "2026-11-27T00:01:00Z",
-          stopped_on: undefined,
-          build_trigger_metadata: null,
-        }),
-        rawBuild("a2", "2026-11-25T00:00:00Z", {
-          initializing_on: undefined,
-          build_trigger_metadata: {},
-        }),
-      ]),
-  });
+    ]),
+});
 
+const page = (n: number, createdOn: string) =>
+  Array.from({ length: 50 }, (_, i) => rawBuild(`p${n}-${i}`, createdOn));
+
+const denied = () =>
+  json(
+    { success: false, errors: [{ code: 10_000, message: "Auth error" }] },
+    403,
+  );
+
+const fail = async (res: () => Response) => {
+  routes({ "/workers/scripts": res, "/builds/account/limits": res });
+  const { getWorkersBuilds } = await load();
+  return getWorkersBuilds(env).catch((error: unknown) => error);
+};
+
+describe("getWorkersBuilds", () => {
   it("Git 連携している Worker のビルドを新しい順にまとめる", async () => {
     routes(basic());
     const { getWorkersBuilds } = await load();
@@ -291,8 +306,6 @@ describe("getWorkersBuilds", () => {
   });
 
   it("期間の始まりまでページをさかのぼる（最大3ページ）", async () => {
-    const page = (n: number, createdOn: string) =>
-      Array.from({ length: 50 }, (_, i) => rawBuild(`p${n}-${i}`, createdOn));
     const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
@@ -369,11 +382,6 @@ describe("getWorkersBuilds", () => {
   });
 
   it("全 Worker で失敗したら最初のエラーを投げる", async () => {
-    const denied = () =>
-      json(
-        { success: false, errors: [{ code: 10_000, message: "Auth error" }] },
-        403,
-      );
     routes({
       ...basic(),
       "/builds/workers/tag-site/builds": denied,
@@ -426,12 +434,6 @@ describe("getWorkersBuilds", () => {
   });
 
   describe("API のエラー", () => {
-    const fail = async (res: () => Response) => {
-      routes({ "/workers/scripts": res, "/builds/account/limits": res });
-      const { getWorkersBuilds } = await load();
-      return getWorkersBuilds(env).catch((error: unknown) => error);
-    };
-
     it.each([
       ["どちらもない", {}],
       ["トークンだけ", { CLOUDFLARE_API_TOKEN: "t" }],

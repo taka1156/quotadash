@@ -78,10 +78,11 @@ describe("tokenStatus", () => {
   });
 });
 
+const at = (level: Parameters<typeof needsAttention>[0]["level"]) =>
+  needsAttention({ level, expiresAt: null, daysLeft: null, message: null });
+
 describe("needsAttention", () => {
   it("期限が近い・切れた・無効だけが対象", () => {
-    const at = (level: Parameters<typeof needsAttention>[0]["level"]) =>
-      needsAttention({ level, expiresAt: null, daysLeft: null, message: null });
     expect(
       (
         [
@@ -98,16 +99,16 @@ describe("needsAttention", () => {
   });
 });
 
-describe("alertText", () => {
-  const text = (level: "warn" | "expired" | "invalid", key = "github") =>
-    alertText({
-      key: key as "github",
-      level,
-      expiresAt: null,
-      daysLeft: 3,
-      message: null,
-    });
+const text = (level: "warn" | "expired" | "invalid", key = "github") =>
+  alertText({
+    key: key as "github",
+    level,
+    expiresAt: null,
+    daysLeft: 3,
+    message: null,
+  });
 
+describe("alertText", () => {
   it("状態ごとの文言", () => {
     expect(text("warn")).toBe(
       "GitHub のトークンがあと 3 日で期限切れになります",

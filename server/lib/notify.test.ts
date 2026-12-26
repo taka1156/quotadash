@@ -67,9 +67,9 @@ describe("isForgotten", () => {
   });
 });
 
-describe("checkForgottenCodespaces", () => {
-  const env = (p = {}) => fakeEnv({ ...PUSH_VARS, ...p });
+const env = (p = {}) => fakeEnv({ ...PUSH_VARS, ...p });
 
+describe("checkForgottenCodespaces", () => {
   it("プッシュ通知が未設定なら何もしない", async () => {
     await checkForgottenCodespaces(fakeEnv());
     expect(listCodespaces).not.toHaveBeenCalled();

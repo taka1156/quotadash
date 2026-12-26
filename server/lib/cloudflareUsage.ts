@@ -276,6 +276,29 @@ type Row = {
 const rowsOf = (account: Record<string, unknown>) =>
   (account.rows ?? []) as Array<Row>;
 
+const kvCount = (rows: Array<Row>, action: string) =>
+  sumRows(
+    rows.filter((r) => r.dimensions?.actionType === action),
+    (r) => r.sum?.requests,
+  );
+
+const r2Count = (rows: Array<Row>, cls: "A" | "B") =>
+  sumRows(
+    rows.filter(
+      (r) => r2OperationClass(r.dimensions?.actionType ?? "") === cls,
+    ),
+    (r) => r.sum?.requests,
+  );
+
+const item = (f: () => Promise<number>) => settle(f, ANALYTICS_PERMISSION);
+
+const resolve = async <K extends string>(
+  entries: Array<[K, Promise<SectionState<number>>]>,
+) =>
+  Object.fromEntries(
+    await Promise.all(entries.map(async ([k, v]) => [k, await v] as const)),
+  ) as Record<K, SectionState<number>>;
+
 /** 無料枠の使用量を項目ごとに取る。1項目が失敗しても他の項目は返す */
 export const fetchCloudflareUsage = async (
   gql: Gql,
@@ -298,21 +321,6 @@ export const fetchCloudflareUsage = async (
   for (const pr of [d1, kv, r2Ops]) {
     pr.catch(() => {});
   }
-
-  const kvCount = (rows: Array<Row>, action: string) =>
-    sumRows(
-      rows.filter((r) => r.dimensions?.actionType === action),
-      (r) => r.sum?.requests,
-    );
-  const r2Count = (rows: Array<Row>, cls: "A" | "B") =>
-    sumRows(
-      rows.filter(
-        (r) => r2OperationClass(r.dimensions?.actionType ?? "") === cls,
-      ),
-      (r) => r.sum?.requests,
-    );
-
-  const item = (f: () => Promise<number>) => settle(f, ANALYTICS_PERMISSION);
 
   const daily: Array<[CloudflareDailyKey, Promise<SectionState<number>>]> = [
     [
@@ -386,13 +394,6 @@ export const fetchCloudflareUsage = async (
         }),
       ],
     ];
-
-  const resolve = async <K extends string>(
-    entries: Array<[K, Promise<SectionState<number>>]>,
-  ) =>
-    Object.fromEntries(
-      await Promise.all(entries.map(async ([k, v]) => [k, await v] as const)),
-    ) as Record<K, SectionState<number>>;
 
   return {
     daily: await resolve(daily),

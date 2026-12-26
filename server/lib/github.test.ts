@@ -125,18 +125,18 @@ describe("getUser", () => {
   });
 });
 
-describe("トークンの期限", () => {
-  const withExpiration = (value: string | null) =>
-    routes({
-      "/user": () => {
-        const res = json({ login: "me" });
-        if (value !== null) {
-          res.headers.set("GitHub-Authentication-Token-Expiration", value);
-        }
-        return res;
-      },
-    });
+const withExpiration = (value: string | null) =>
+  routes({
+    "/user": () => {
+      const res = json({ login: "me" });
+      if (value !== null) {
+        res.headers.set("GitHub-Authentication-Token-Expiration", value);
+      }
+      return res;
+    },
+  });
 
+describe("トークンの期限", () => {
   it("/user の応答ヘッダーから読み、追加のリクエストはしない", async () => {
     withExpiration("2026-12-03 00:00:00 UTC");
     const { getUser, getGithubToken } = await load();
@@ -172,31 +172,31 @@ describe("トークンの期限", () => {
   );
 });
 
-describe("listCodespaces", () => {
-  const raw = (id: number, p: Record<string, unknown> = {}) => ({
-    id,
-    name: `cs-${id}`,
-    display_name: `CS ${id}`,
-    state: "Available",
-    machine: {
-      name: "basicLinux32gb",
-      display_name: "2 cores",
-      cpus: 2,
-      memory_in_bytes: 8,
-      storage_in_bytes: 32,
-      operating_system: "linux",
-    },
-    repository: { full_name: "me/repo", html_url: "https://x", id: 9 },
-    created_at: "c",
-    last_used_at: "l",
-    location: "EastUs",
-    retention_expires_at: "r",
-    idle_timeout_minutes: 30,
-    web_url: "w",
-    owner: { login: "me" },
-    ...p,
-  });
+const raw = (id: number, p: Record<string, unknown> = {}) => ({
+  id,
+  name: `cs-${id}`,
+  display_name: `CS ${id}`,
+  state: "Available",
+  machine: {
+    name: "basicLinux32gb",
+    display_name: "2 cores",
+    cpus: 2,
+    memory_in_bytes: 8,
+    storage_in_bytes: 32,
+    operating_system: "linux",
+  },
+  repository: { full_name: "me/repo", html_url: "https://x", id: 9 },
+  created_at: "c",
+  last_used_at: "l",
+  location: "EastUs",
+  retention_expires_at: "r",
+  idle_timeout_minutes: 30,
+  web_url: "w",
+  owner: { login: "me" },
+  ...p,
+});
 
+describe("listCodespaces", () => {
   it("必要なフィールドだけにして、未 push の変更をまとめる", async () => {
     routes({
       "/user/codespaces": () =>
@@ -393,34 +393,36 @@ describe("getBillingSummary / getPremiumRequests", () => {
   });
 });
 
+const item = (sku: string, p: Record<string, unknown> = {}) => ({
+  product: "actions",
+  sku,
+  unitType: "minutes",
+  pricePerUnit: 0.006,
+  grossQuantity: 999,
+  grossAmount: 999,
+  discountQuantity: 0,
+  discountAmount: 0,
+  netQuantity: 0,
+  netAmount: 0,
+  ...p,
+});
+
+const line = (p: Record<string, unknown>) => ({
+  product: "Actions",
+  sku: "actions_linux",
+  unitType: "minutes",
+  pricePerUnit: 0.006,
+  quantity: 100,
+  grossAmount: 0.6,
+  discountAmount: 0.6,
+  netAmount: 0,
+  repositoryName: "me/private-app",
+  ...p,
+});
+
 describe("getBillingSummary：公開リポジトリの Actions を除く", () => {
   const p = { year: 2026, month: 11 };
-  const item = (sku: string, p: Record<string, unknown> = {}) => ({
-    product: "actions",
-    sku,
-    unitType: "minutes",
-    pricePerUnit: 0.006,
-    grossQuantity: 999,
-    grossAmount: 999,
-    discountQuantity: 0,
-    discountAmount: 0,
-    netQuantity: 0,
-    netAmount: 0,
-    ...p,
-  });
   const codespaces = item("cs", { product: "codespaces", unitType: "hours" });
-  const line = (p: Record<string, unknown>) => ({
-    product: "Actions",
-    sku: "actions_linux",
-    unitType: "minutes",
-    pricePerUnit: 0.006,
-    quantity: 100,
-    grossAmount: 0.6,
-    discountAmount: 0.6,
-    netAmount: 0,
-    repositoryName: "me/private-app",
-    ...p,
-  });
   const summary = () =>
     json({
       timePeriod: p,
@@ -557,35 +559,35 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
   });
 });
 
+const run = (
+  id: number,
+  createdAt: string,
+  p: Record<string, unknown> = {},
+) => ({
+  id,
+  name: "CI",
+  display_title: `run ${id}`,
+  head_branch: "main",
+  event: "push",
+  status: "completed",
+  conclusion: "success",
+  run_number: id,
+  created_at: createdAt,
+  run_started_at: createdAt,
+  updated_at: createdAt,
+  html_url: `https://github.com/r/${id}`,
+  ...p,
+});
+
+const repos = () =>
+  json([
+    { full_name: "me/a", archived: false },
+    { full_name: "me/old", archived: true },
+    { full_name: "me/off", archived: false, disabled: true },
+    { full_name: "me/b", archived: false },
+  ]);
+
 describe("listRecentRuns", () => {
-  const run = (
-    id: number,
-    createdAt: string,
-    p: Record<string, unknown> = {},
-  ) => ({
-    id,
-    name: "CI",
-    display_title: `run ${id}`,
-    head_branch: "main",
-    event: "push",
-    status: "completed",
-    conclusion: "success",
-    run_number: id,
-    created_at: createdAt,
-    run_started_at: createdAt,
-    updated_at: createdAt,
-    html_url: `https://github.com/r/${id}`,
-    ...p,
-  });
-
-  const repos = () =>
-    json([
-      { full_name: "me/a", archived: false },
-      { full_name: "me/old", archived: true },
-      { full_name: "me/off", archived: false, disabled: true },
-      { full_name: "me/b", archived: false },
-    ]);
-
   it("アーカイブ・無効のリポジトリを除き、新しい順に10件にまとめる", async () => {
     routes({
       "/user/repos": repos,

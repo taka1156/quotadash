@@ -254,11 +254,12 @@ const allOk = {
   ],
 };
 
+const val = (s: { status: string; data?: number }) =>
+  s.status === "ok" ? s.data : s.status;
+
 describe("fetchCloudflareUsage", () => {
   it("各データセットを項目ごとの値にまとめる", async () => {
     const u = await fetchCloudflareUsage(fakeGql(allOk), NOW);
-    const val = (s: { status: string; data?: number }) =>
-      s.status === "ok" ? s.data : s.status;
     expect(
       Object.fromEntries(Object.entries(u.daily).map(([k, v]) => [k, val(v)])),
     ).toEqual({
@@ -395,26 +396,27 @@ describe("isAuthzError / parseGqlResponse（文言がないとき）", () => {
   });
 });
 
+const gql: Gql = async (query) =>
+  query.includes("r2StorageAdaptiveGroups") ||
+  query.includes("d1StorageAdaptiveGroups") ||
+  query.includes("kvStorageAdaptiveGroups") ||
+  query.includes("r2OperationsAdaptiveGroups")
+    ? {
+        rows: [
+          {
+            sum: { requests: 4 },
+            max: {
+              payloadSize: 1024 ** 3,
+              databaseSizeBytes: 1024 ** 3,
+              byteCount: 1024 ** 3,
+            },
+          },
+        ],
+      }
+    : {};
+
 describe("fetchCloudflareUsage（欠けたフィールド）", () => {
   it("rows や dimensions がなくても 0 として数える", async () => {
-    const gql: Gql = async (query) =>
-      query.includes("r2StorageAdaptiveGroups") ||
-      query.includes("d1StorageAdaptiveGroups") ||
-      query.includes("kvStorageAdaptiveGroups") ||
-      query.includes("r2OperationsAdaptiveGroups")
-        ? {
-            rows: [
-              {
-                sum: { requests: 4 },
-                max: {
-                  payloadSize: 1024 ** 3,
-                  databaseSizeBytes: 1024 ** 3,
-                  byteCount: 1024 ** 3,
-                },
-              },
-            ],
-          }
-        : {};
     const u = await fetchCloudflareUsage(gql, NOW);
     expect(u.daily.workersRequests).toEqual({ status: "ok", data: 0 });
     // actionType がない操作は Class A 扱い（名前から推定できないので状態を変える操作とみなす）

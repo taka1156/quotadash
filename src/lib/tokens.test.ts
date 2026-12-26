@@ -10,19 +10,21 @@ const ok = (expiresAt: string | null) => ({
   data: { expiresAt },
 });
 
+const alerts = (
+  github: Parameters<typeof tokenStatus>[0],
+  cloudflare: Parameters<typeof tokenStatus>[0],
+) =>
+  tokenAlerts(dashboard({ tokens: { github, cloudflare } }), now).map((a) => [
+    a.key,
+    a.level,
+  ]);
+
 describe("tokenAlerts", () => {
   it("データがなければ何もない", () => {
     expect(tokenAlerts(null)).toEqual([]);
   });
 
   it("期限が近い・切れた・無効なものだけを GitHub → Cloudflare の順に返す", () => {
-    const alerts = (
-      github: Parameters<typeof tokenStatus>[0],
-      cloudflare: Parameters<typeof tokenStatus>[0],
-    ) =>
-      tokenAlerts(dashboard({ tokens: { github, cloudflare } }), now).map(
-        (a) => [a.key, a.level],
-      );
     expect(alerts(ok(inDays(3)), ok(inDays(-1)))).toEqual([
       ["github", "warn"],
       ["cloudflare", "expired"],

@@ -74,6 +74,13 @@ afterEach(() => {
   delete nav.clearAppBadge;
 });
 
+let resolve = (_: DashboardResponse) => {};
+
+const withCs = (
+  codespaces: DashboardResponse["github"]["codespaces"],
+  notifyAfterMin = 60,
+) => dashboard({ github: { codespaces }, notifyAfterMin });
+
 describe("useDashboard", () => {
   it("表示時に取得する", async () => {
     const { result } = renderHook(() => useDashboard());
@@ -129,7 +136,6 @@ describe("useDashboard", () => {
   });
 
   it("取得中に呼ばれたら、終わってからもう1回だけ取る", async () => {
-    let resolve = (_: DashboardResponse) => {};
     get.mockImplementationOnce(
       () =>
         new Promise((r) => {
@@ -225,11 +231,6 @@ describe("useDashboard", () => {
   });
 
   describe("タイトルとバッジ", () => {
-    const withCs = (
-      codespaces: DashboardResponse["github"]["codespaces"],
-      notifyAfterMin = 60,
-    ) => dashboard({ github: { codespaces }, notifyAfterMin });
-
     it("稼働中の台数をタイトルに、つけっぱなしの台数をバッジに出す", async () => {
       serve(
         withCs({

@@ -11,6 +11,23 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
 });
 
+const at = (sec: number) => new Date(NOW.getTime() - sec * 1000).toISOString();
+
+const tab = (name: RegExp) => screen.getByRole("tab", { name });
+
+const mixed = () =>
+  ok([
+    run({ id: 1, repo: "me/pub", title: "pub ok" }),
+    run({
+      id: 2,
+      repo: "me/priv",
+      private: true,
+      title: "priv ng",
+      conclusion: "failure",
+    }),
+    run({ id: 3, repo: "me/priv", private: true, title: "priv ok" }),
+  ]);
+
 describe("RunHistory", () => {
   it("取れなければ理由を出す", () => {
     const { container } = render(
@@ -109,9 +126,6 @@ describe("RunHistory", () => {
   });
 
   describe("所要時間", () => {
-    const at = (sec: number) =>
-      new Date(NOW.getTime() - sec * 1000).toISOString();
-
     it.each([
       [{ startedAt: at(45), updatedAt: at(0) }, "45秒"],
       // 単位が変わる境目
@@ -144,20 +158,6 @@ describe("RunHistory", () => {
   });
 
   describe("private / public の切り替え", () => {
-    const tab = (name: RegExp) => screen.getByRole("tab", { name });
-    const mixed = () =>
-      ok([
-        run({ id: 1, repo: "me/pub", title: "pub ok" }),
-        run({
-          id: 2,
-          repo: "me/priv",
-          private: true,
-          title: "priv ng",
-          conclusion: "failure",
-        }),
-        run({ id: 3, repo: "me/priv", private: true, title: "priv ok" }),
-      ]);
-
     it("件数付きのタブを出し、最新の実行がある側を開く", () => {
       render(<RunHistory runs={mixed()} />);
       expect(tab(/private \(2\)/)).toHaveAttribute("aria-selected", "false");

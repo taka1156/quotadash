@@ -150,26 +150,26 @@ describe("共通", () => {
   });
 });
 
-describe("GET /api/dashboard", () => {
-  const mockAll = () => {
-    vi.mocked(listCodespaces).mockResolvedValue([]);
-    vi.mocked(getBillingSummary).mockResolvedValue({
-      timePeriod: { year: 2026, month: 11 },
-      usageItems: [],
-    });
-    vi.mocked(listRecentRuns).mockRejectedValue(new GithubError(403, "no"));
-    vi.mocked(getPremiumRequests).mockRejectedValue(new Error("boom"));
-    vi.mocked(getGithubToken).mockResolvedValue({
-      expiresAt: "2026-12-03T00:00:00.000Z",
-    });
-    vi.mocked(getServiceStatus).mockResolvedValue({
-      github: [
-        { component: "Actions", status: "degraded_performance", incidents: [] },
-      ],
-      cloudflare: [],
-    });
-  };
+const mockAll = () => {
+  vi.mocked(listCodespaces).mockResolvedValue([]);
+  vi.mocked(getBillingSummary).mockResolvedValue({
+    timePeriod: { year: 2026, month: 11 },
+    usageItems: [],
+  });
+  vi.mocked(listRecentRuns).mockRejectedValue(new GithubError(403, "no"));
+  vi.mocked(getPremiumRequests).mockRejectedValue(new Error("boom"));
+  vi.mocked(getGithubToken).mockResolvedValue({
+    expiresAt: "2026-12-03T00:00:00.000Z",
+  });
+  vi.mocked(getServiceStatus).mockResolvedValue({
+    github: [
+      { component: "Actions", status: "degraded_performance", incidents: [] },
+    ],
+    cloudflare: [],
+  });
+};
 
+describe("GET /api/dashboard", () => {
   it("項目ごとに取得状態を返す（1つ失敗しても他は返す）", async () => {
     mockAll();
     const res = await call(
@@ -512,17 +512,17 @@ describe("Web Push", () => {
   });
 });
 
-describe("scheduled", () => {
-  const run = async () => {
-    const waitUntil = vi.fn();
-    const env = fakeEnv();
-    await worker.scheduled({} as ScheduledController, env, {
-      waitUntil,
-    } as unknown as ExecutionContext);
-    await waitUntil.mock.calls[0][0];
-    return env;
-  };
+const run = async () => {
+  const waitUntil = vi.fn();
+  const env = fakeEnv();
+  await worker.scheduled({} as ScheduledController, env, {
+    waitUntil,
+  } as unknown as ExecutionContext);
+  await waitUntil.mock.calls[0][0];
+  return env;
+};
 
+describe("scheduled", () => {
   it("消し忘れとトークンの期限の確認を waitUntil で走らせる", async () => {
     vi.mocked(checkForgottenCodespaces).mockResolvedValue();
     vi.mocked(checkTokenExpiry).mockResolvedValue();

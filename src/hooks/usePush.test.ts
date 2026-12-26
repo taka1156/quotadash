@@ -195,6 +195,8 @@ describe("usePush の状態", () => {
   });
 });
 
+let grant = (_: string) => {};
+
 describe("subscribe", () => {
   beforeEach(supportPush);
 
@@ -279,7 +281,6 @@ describe("subscribe", () => {
   });
 
   it("処理中は busy", async () => {
-    let grant = (_: string) => {};
     notification.requestPermission.mockReturnValue(
       new Promise((r) => {
         grant = r;

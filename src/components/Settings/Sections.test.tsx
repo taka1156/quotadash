@@ -87,6 +87,14 @@ describe("PlansSection", () => {
   });
 });
 
+const select = (name: RegExp, value: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name }), {
+    target: { value },
+  });
+
+const num = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
 describe("DebugSection", () => {
   it("オフのときは上書きの項目を触れない", () => {
     const { onChangeDebug } = debugSection();
@@ -120,18 +128,12 @@ describe("DebugSection", () => {
     expect(screen.getByLabelText(/^ActionsLinux/)).toHaveAttribute("step", "1");
     expect(screen.getByLabelText(/^CopilotAI/)).toHaveAttribute("step", "any");
 
-    const select = (name: RegExp, value: string) =>
-      fireEvent.change(screen.getByRole("combobox", { name }), {
-        target: { value },
-      });
     select(/^全項目/, "forbidden");
     select(/^サービスの障害/, "major_outage");
     select(/^GitHub/, "pro");
     select(/^Cloudflare Workers/, "paid");
     select(/^Copilot/, "free");
 
-    const num = (label: RegExp, value: string) =>
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
     num(/^Codespaces2コア/, "1");
     num(/^Codespaces ストレージ/, "2");
     num(/^ActionsLinux/, "3");

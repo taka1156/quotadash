@@ -103,27 +103,27 @@ describe("applyDebug（Codespaces ストレージ）", () => {
   });
 });
 
-describe("resolvePlans（Workers）", () => {
-  const withWorkers = (
-    detectedPlan: "free" | "paid" | null,
-  ): DashboardResponse => ({
-    ...data([]),
-    cloudflare: {
-      usage: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
-      builds: {
-        status: "ok",
-        data: {
-          builds: [],
-          workerCount: 1,
-          usedMinutes: 0,
-          period: { start: "", end: "" },
-          detectedPlan,
-          limitReached: false,
-        },
+const withWorkers = (
+  detectedPlan: "free" | "paid" | null,
+): DashboardResponse => ({
+  ...data([]),
+  cloudflare: {
+    usage: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
+    builds: {
+      status: "ok",
+      data: {
+        builds: [],
+        workerCount: 1,
+        usedMinutes: 0,
+        period: { start: "", end: "" },
+        detectedPlan,
+        limitReached: false,
       },
     },
-  });
+  },
+});
 
+describe("resolvePlans（Workers）", () => {
   it("自動なら API から推定したプランを使う", () => {
     const s = settings({});
     s.debug.enabled = false;
@@ -180,13 +180,13 @@ describe("applyDebug（取得状態の上書き）", () => {
   });
 });
 
-describe("resolvePlans（GitHub・Copilot）", () => {
-  const off = (p: Partial<Settings> = {}) => {
-    const s = { ...settings({}), ...p };
-    s.debug = { ...s.debug, enabled: false };
-    return s;
-  };
+const off = (p: Partial<Settings> = {}) => {
+  const s = { ...settings({}), ...p };
+  s.debug = { ...s.debug, enabled: false };
+  return s;
+};
 
+describe("resolvePlans（GitHub・Copilot）", () => {
   it("自動なら API のプラン名から判定する", () => {
     const d = { ...data([]), user: { ...data([]).user, plan: "pro" } };
     expect(resolvePlans(off(), d)).toMatchObject({

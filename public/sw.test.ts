@@ -58,6 +58,19 @@ beforeEach(async () => {
   await import("./sw.js");
 });
 
+const click = (data: unknown) => {
+  const close = vi.fn();
+  const e = event({ notification: { close, data } });
+  handlers.notificationclick(e);
+  return { e, close };
+};
+
+const client = (url: string) => ({
+  url,
+  focus: vi.fn(async () => {}),
+  navigate: vi.fn(async () => {}),
+});
+
 describe("sw.js", () => {
   it("インストールしたらすぐ有効にし、開いているページを制御する", async () => {
     handlers.install({});
@@ -159,18 +172,6 @@ describe("sw.js", () => {
   });
 
   describe("notificationclick", () => {
-    const click = (data: unknown) => {
-      const close = vi.fn();
-      const e = event({ notification: { close, data } });
-      handlers.notificationclick(e);
-      return { e, close };
-    };
-    const client = (url: string) => ({
-      url,
-      focus: vi.fn(async () => {}),
-      navigate: vi.fn(async () => {}),
-    });
-
     it("同じオリジンのウィンドウがあれば前に出して移動する", async () => {
       const other = client("https://other.example.com/");
       const mine = client("https://dash.example.com/old");
