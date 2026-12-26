@@ -4,45 +4,22 @@
   "service": "app",
   "workspaceFolder": "/workspace",
   "dockerComposeFile": "docker-compose.yaml",
-  "postCreateCommand": "pnpm install",
+  "postCreateCommand": "vp install",
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
   "customizations": {
     "vscode": {
       "settings": {
-        "terminal.integrated.defaultProfile.linux": "bash",
-        "editor.formatOnSave": true,
-        "editor.defaultFormatter": "biomejs.biome",
-        "[typescript]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[typescriptreact]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[javascript]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[javascriptreact]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[json]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "editor.codeActionsOnSave": {
-          "quickfix.biome": "explicit",
-          "source.organizeImports.biome": "explicit",
-          "source.removeUnusedImports": "never",
-          "source.sortImports": "never",
-          "source.fixAll.biome": "explicit",
-          "biome.enableProjectDiagnostics": "always"
-        },
-        "files.insertFinalNewline": true,
-        "errorLens.enabledDiagnosticLevels": ["error", "warning"]
+        "terminal.integrated.defaultProfile.linux": "bash"
       },
       "extensions": [
         "MS-CEINTL.vscode-language-pack-ja",
         "streetsidesoftware.code-spell-checker",
-        "username.errorlens",
-        "jawandarajbir.react-vscode-extension-pack",
-        "biomejs.biome"
+        "usernamehw.errorlens",
+        "VoidZero.vite-plus-extension-pack",
+        "anthropic.claude-code"
       ]
     }
   }
