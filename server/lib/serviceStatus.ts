@@ -61,13 +61,11 @@ export const toIssues = (
       status: c.status,
       incidents: incidents
         .filter((i) => i.components?.some((ic) => ic.id === c.id))
-        .map(
-          (i): ServiceIncident => ({
-            id: i.id,
-            name: i.name,
-            url: i.shortlink || `${STATUS_PAGE[service].url}/incidents/${i.id}`,
-          }),
-        ),
+        .map((i): ServiceIncident => ({
+          id: i.id,
+          name: i.name,
+          url: i.shortlink || `${STATUS_PAGE[service].url}/incidents/${i.id}`,
+        })),
     });
   }
   return issues;

@@ -8,6 +8,9 @@ import type {
   WorkersBuildsSummary,
 } from '@/lib/types';
 import { type BuildKind, buildKind } from '@/lib/workerBuildKind';
+import { BasePanel } from '../shared/BasePanel/BasePanel';
+import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
+import { StatusNote } from '../shared/StatusNote/StatusNote';
 import {
   icon,
   iconFailure,
@@ -26,9 +29,6 @@ import {
   title,
   workflow,
 } from '../ActionsPanel/runHistory.css';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
 import { emptyState, hash, quotaNote, quotaWrap, warn } from './style.css';
 
 const ICON: Record<BuildKind, { cls: string; char: string; label: string }> = {

@@ -85,7 +85,7 @@ export const modelCount = style({
   color: 'var(--text)',
 });
 
-/ * プレミアムリクエスト統計 ──────────────────────────────── */;
+/* プレミアムリクエスト統計 ──────────────────────────────── */
 
 export const billingGrid = style({
   display: 'grid',
