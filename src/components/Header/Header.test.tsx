@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { NOW } from '@/testing/fixtures';
 import { setPreview } from '@/testing/previewMock';
 import { Header } from './Header';

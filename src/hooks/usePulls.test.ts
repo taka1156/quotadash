@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ApiError, api } from '@/lib/api';
 import type { PullsResponse } from '@/lib/types';
 import { NOW, repoPulls } from '@/testing/fixtures';

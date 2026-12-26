@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { alertText, needsAttention, tokenStatus } from './tokens';
 
 const now = new Date('2026-11-27T05:00:00Z').getTime();

@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { fakeEnv, json } from '../testing/fakeEnv';
 
 // listRepoCandidates はモジュール内にキャッシュを持つので、テストごとに読み直す
@@ -170,9 +177,8 @@ describe('listPullRequests', () => {
       review: null,
       comments: 3,
     });
-    expect(
-      res[1].pulls.slice(1).map((p) => [p.draft, p.author, p.review]),
-    ).toMatchInlineSnapshot(`
+    expect(res[1].pulls.slice(1).map((p) => [p.draft, p.author, p.review]))
+      .toMatchInlineSnapshot(`
       [
         [
           true,

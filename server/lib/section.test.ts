@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { CloudflareError } from './cloudflare';
 import { GithubError } from './github';
 import { settle, unconfigured } from './section';

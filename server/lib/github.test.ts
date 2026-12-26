@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { fakeCache, fakeEnv, json } from '../testing/fakeEnv';
 
 // getUser・listRecentRuns はモジュール内にキャッシュを持つので、テストごとに読み直す

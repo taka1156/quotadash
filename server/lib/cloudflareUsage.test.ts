@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fakeEnv, json } from '../testing/fakeEnv';
 import { CloudflareError } from './cloudflare';
 import {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { usePush } from '@/hooks/usePush';
 import type { SettingsSection } from '@/hooks/useRoute';
 import { EMPTY_DEBUG, type Settings } from '@/hooks/useSettings';

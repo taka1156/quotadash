@@ -1,5 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { api, SessionExpiredError } from '@/lib/api';
 import type { DashboardResponse } from '@/lib/types';
 import { ago, codespace, dashboard, NOW } from '@/testing/fixtures';
@@ -131,8 +138,8 @@ describe('useDashboard', () => {
     );
     const { result } = renderHook(() => useDashboard());
     await act(async () => {
-      result.current.fetchAll();
-      result.current.fetchAll();
+      void result.current.fetchAll();
+      void result.current.fetchAll();
     });
     expect(dashboardCalls()).toBe(1);
 

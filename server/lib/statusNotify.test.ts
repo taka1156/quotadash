@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { ServiceStatus } from '../../shared/types';
 import { fakeEnv, PUSH_VARS } from '../testing/fakeEnv';
 import { sendToAll } from './push';

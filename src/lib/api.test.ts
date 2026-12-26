@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { CSRF_HEADER, CSRF_VALUE } from '../../shared/types';
 import { ApiError, api, SessionExpiredError } from './api';
 

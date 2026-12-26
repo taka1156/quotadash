@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { CSRF_HEADER, CSRF_VALUE } from '../shared/types';
 import type { Env } from './env';
 import worker from './index';
@@ -69,7 +76,10 @@ const USER = {
 /** Access の設定がない localhost として呼ぶ（Access の検証は access.test.ts で確かめる） */
 const call = (
   path: string,
-  init: RequestInit & { csrf?: boolean } = {},
+  init: Omit<RequestInit, 'headers'> & {
+    csrf?: boolean;
+    headers?: Record<string, string>;
+  } = {},
   env: Env = fakeEnv(),
 ) => {
   const { csrf = init.method !== undefined, ...rest } = init;

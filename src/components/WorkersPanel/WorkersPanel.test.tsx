@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { WorkersPlan } from '@/lib/plans';
 import type { SectionState, WorkersBuildsSummary } from '@/lib/types';
 import { ago, build, buildsSummary, NOW } from '@/testing/fixtures';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { usageErrorDetails, usageValues } from './cloudflareUsage';
 import type { CloudflareUsage } from './types';
 

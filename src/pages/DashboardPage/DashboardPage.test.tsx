@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { useDashboard } from '@/hooks/useDashboard';
 import { usePulls } from '@/hooks/usePulls';
 import { usePush } from '@/hooks/usePush';

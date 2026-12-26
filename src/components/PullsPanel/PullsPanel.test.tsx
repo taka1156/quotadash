@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { RepoPulls, SectionState } from '@/lib/types';
 import { ago, NOW, pull, repoPulls } from '@/testing/fixtures';
 import { PullsPanel } from './PullsPanel';

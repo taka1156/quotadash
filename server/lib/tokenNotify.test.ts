@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { fakeEnv, PUSH_VARS } from '../testing/fakeEnv';
 import { CloudflareError, getCloudflareToken } from './cloudflare';
 import { GithubError, getGithubToken } from './github';

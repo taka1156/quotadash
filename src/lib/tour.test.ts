@@ -1,5 +1,5 @@
 import { driver } from 'driver.js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { startTour, tourSteps, tourTarget } from './tour';
 import { tourPopover } from './tour.css';
 

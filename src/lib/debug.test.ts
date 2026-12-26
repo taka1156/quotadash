@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { EMPTY_DEBUG, type Settings } from '@/hooks/useSettings';
 import { codespacesQuota } from './codespacesQuota';
 import { applyDebug, applyPullsDebug, resolvePlans } from './debug';

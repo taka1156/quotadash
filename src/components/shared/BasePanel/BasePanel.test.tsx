@@ -1,16 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { BasePanel } from './BasePanel';
 
 describe('BasePanel', () => {
   it('タイトル・サブタイトル・バッジと中身を出す', () => {
     render(
-      <BasePanel
-        title="Codespaces"
-        subTitle="今月"
-        icon="🧑‍💻"
-        badgeText="2 台"
-      >
+      <BasePanel title="Codespaces" subTitle="今月" icon="🧑‍💻" badgeText="2 台">
         <p>中身</p>
       </BasePanel>,
     );

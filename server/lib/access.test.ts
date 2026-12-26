@@ -8,7 +8,7 @@ import {
   expect,
   it,
   vi,
-} from 'vitest';
+} from 'vite-plus/test';
 import type { AppEnv } from '../env';
 import { fakeEnv, json } from '../testing/fakeEnv';
 import { cloudflareAccess } from './access';

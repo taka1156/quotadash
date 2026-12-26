@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { actionsQuota } from './actionsQuota';
 import type { BillingUsageItem, BillingUsageSummary } from './types';
 

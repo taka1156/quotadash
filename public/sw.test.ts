@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 // Service Worker のグローバル（self）を差し替えて sw.js を読み込み、登録されたハンドラを直接呼ぶ
 type Handler = (event: Record<string, unknown>) => void;
@@ -54,6 +54,7 @@ beforeEach(async () => {
   sw.navigator = {};
   vi.stubGlobal('self', sw);
   vi.resetModules();
+  // @ts-expect-error Service Worker は import / export のないスクリプトなので型がない
   await import('./sw.js');
 });
 
