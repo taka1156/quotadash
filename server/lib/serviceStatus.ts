@@ -1,21 +1,21 @@
-import { STATUS_PAGE, watchedComponents } from '../../shared/serviceStatus';
+import { STATUS_PAGE, watchedComponents } from "../../shared/serviceStatus";
 import type {
   ComponentStatus,
   ServiceIncident,
   ServiceIssue,
   ServiceStatus,
   StatusService,
-} from '../../shared/types';
+} from "../../shared/types";
 
 // 公式ステータスページ（Atlassian Statuspage 形式）の summary.json。認証は不要。
 // Cloudflare は連絡先つきの User-Agent を求めている（ないと厳しめに制限される）
-const USER_AGENT = 'quotadash (+https://github.com/taka1156/quotadash)';
+const USER_AGENT = "quotadash (+https://github.com/taka1156/quotadash)";
 const CACHE_MS = 5 * 60_000;
 
 interface RawComponent {
   id: string;
   name: string;
-  status: 'operational' | ComponentStatus;
+  status: "operational" | ComponentStatus;
   /** グループ（子をまとめる見出し）は状態を見ない */
   group?: boolean;
 }
@@ -49,7 +49,7 @@ export const toIssues = (
     // 同じ名前がグループの下に重なっていることがあるので、最初の1つだけ
     if (
       c.group ||
-      c.status === 'operational' ||
+      c.status === "operational" ||
       !watched.includes(c.name) ||
       seen.has(c.name)
     ) {
@@ -81,7 +81,7 @@ const fetchIssues = async (service: StatusService) => {
     return hit.issues;
   }
   const res = await fetch(`${STATUS_PAGE[service].url}/api/v2/summary.json`, {
-    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
   });
   if (!res.ok) {
     throw new Error(`${STATUS_PAGE[service].name} ${res.status}`);
@@ -97,9 +97,9 @@ const fetchIssues = async (service: StatusService) => {
  */
 export const getServiceStatus = async (): Promise<ServiceStatus> => {
   const [github, cloudflare] = await Promise.all(
-    (['github', 'cloudflare'] as const).map((s) =>
+    (["github", "cloudflare"] as const).map((s) =>
       fetchIssues(s).catch((e: unknown) => {
-        console.warn('service status unavailable', s, e);
+        console.warn("service status unavailable", s, e);
         return [];
       }),
     ),

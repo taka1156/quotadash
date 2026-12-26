@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
     },
     fmt: {
       printWidth: 80,
+      sortImports: { newlinesBetween: false },
       ignorePatterns: [
         "dist/**",
         "dist-pages/**",

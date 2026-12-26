@@ -1,4 +1,4 @@
-import clsx from 'clsx';
+import clsx from "clsx";
 import {
   Bar,
   BarChart,
@@ -7,13 +7,13 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { COPILOT_PLANS, type CopilotPlan } from '@/lib/plans';
-import { statusText } from '@/lib/sectionStatus';
-import type { PremiumRequestUsage, SectionState } from '@/lib/types';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
+} from "recharts";
+import { COPILOT_PLANS, type CopilotPlan } from "@/lib/plans";
+import { statusText } from "@/lib/sectionStatus";
+import type { PremiumRequestUsage, SectionState } from "@/lib/types";
+import { BasePanel } from "../shared/BasePanel/BasePanel";
+import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
+import { StatusNote } from "../shared/StatusNote/StatusNote";
 import {
   accentCyan,
   accentGreen,
@@ -36,7 +36,7 @@ import {
   modelCount,
   modelDot,
   modelName,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   premiumRequests: SectionState<PremiumRequestUsage>;
@@ -44,16 +44,16 @@ interface Props {
 }
 
 const MODEL_COLORS = [
-  '#22d3ee',
-  '#a78bfa',
-  '#f97316',
-  '#4ade80',
-  '#fbbf24',
-  '#f87171',
+  "#22d3ee",
+  "#a78bfa",
+  "#f97316",
+  "#4ade80",
+  "#fbbf24",
+  "#f87171",
 ];
 
 export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
-  const premiumRequests = state.status === 'ok' ? state.data : null;
+  const premiumRequests = state.status === "ok" ? state.data : null;
   // モデル別集計
   const modelData = (premiumRequests?.usageItems ?? []).map((item, i) => ({
     name: item.model,
@@ -73,7 +73,7 @@ export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
   const quota =
     includedUsd === null ? null : (
       <div style={{ marginBottom: 16 }}>
-        {state.status === 'ok' ? (
+        {state.status === "ok" ? (
           <QuotaBar
             label={quotaLabel}
             used={usedUsd}
@@ -91,7 +91,7 @@ export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
       </div>
     );
 
-  if (state.status !== 'ok' || modelData.length === 0) {
+  if (state.status !== "ok" || modelData.length === 0) {
     return (
       <BasePanel
         title="Copilot"
@@ -100,7 +100,7 @@ export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
         badgeText={planLabel}
       >
         {quota}
-        {state.status !== 'ok' ? (
+        {state.status !== "ok" ? (
           <StatusNote state={state} what="プレミアムリクエスト" />
         ) : (
           <div className={copilotGrid}>
@@ -141,7 +141,7 @@ export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
                 totalCost > 0 ? accentOrange : accentGreen,
               )}
             >
-              {totalCost > 0 ? `$${totalCost.toFixed(4)}` : '無料枠内'}
+              {totalCost > 0 ? `$${totalCost.toFixed(4)}` : "無料枠内"}
             </span>
           </div>
           <div className={bstat}>
@@ -173,23 +173,23 @@ export const CopilotPanel = ({ premiumRequests: state, plan }: Props) => {
             >
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 10, fill: '#7d8590' }}
+                tick={{ fontSize: 10, fill: "#7d8590" }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: '#7d8590' }}
+                tick={{ fontSize: 10, fill: "#7d8590" }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  background: '#0f1117',
-                  border: '1px solid rgba(255,255,255,0.1)',
+                  background: "#0f1117",
+                  border: "1px solid rgba(255,255,255,0.1)",
                   borderRadius: 8,
                 }}
-                itemStyle={{ color: '#f1f5f9' }}
-                formatter={(v) => [`${Number(v).toLocaleString()} 回`, '']}
+                itemStyle={{ color: "#f1f5f9" }}
+                formatter={(v) => [`${Number(v).toLocaleString()} 回`, ""]}
               />
               <Bar dataKey="requests" radius={[4, 4, 0, 0]}>
                 {modelData.map((d) => (

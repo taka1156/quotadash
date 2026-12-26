@@ -1,4 +1,4 @@
-import { CSRF_HEADER, CSRF_VALUE } from '../../shared/types';
+import { CSRF_HEADER, CSRF_VALUE } from "../../shared/types";
 
 // ブラウザは GitHub API を直接叩かない。自分の Worker(/api) が返す JSON だけを扱う。
 
@@ -16,30 +16,30 @@ export class SessionExpiredError extends ApiError {
   constructor() {
     super(
       401,
-      'セッションが切れました。再読み込みしてログインし直してください',
+      "セッションが切れました。再読み込みしてログインし直してください",
     );
   }
 }
 
 /** ヘッダーは展開して合成するので、オブジェクト形式だけを受け取る */
-type ApiRequestInit = Omit<RequestInit, 'headers'> & {
+type ApiRequestInit = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>;
 };
 
 const request = async <T>(path: string, init: ApiRequestInit = {}) => {
   const res = await fetch(`/api${path}`, {
     ...init,
-    credentials: 'same-origin',
+    credentials: "same-origin",
     // Access の期限切れはログイン画面への 302 になる。追従すると CORS エラーで原因が分からないので止める
-    redirect: 'manual',
+    redirect: "manual",
     headers: {
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
       [CSRF_HEADER]: CSRF_VALUE,
       ...init.headers,
     },
   });
 
-  if (res.type === 'opaqueredirect' || res.status === 401) {
+  if (res.type === "opaqueredirect" || res.status === 401) {
     throw new SessionExpiredError();
   }
 
@@ -56,12 +56,12 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
-      method: 'POST',
+      method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   delete: <T>(path: string, body?: unknown) =>
     request<T>(path, {
-      method: 'DELETE',
+      method: "DELETE",
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
 };

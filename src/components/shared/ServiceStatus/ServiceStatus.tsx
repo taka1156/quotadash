@@ -1,7 +1,7 @@
-import clsx from 'clsx';
-import { createContext, type ReactNode, useContext } from 'react';
-import { isSevere, issueLabel, STATUS_PAGE } from '@/lib/serviceStatus';
-import type { ServiceIssue, StatusService } from '@/lib/types';
+import clsx from "clsx";
+import { createContext, type ReactNode, useContext } from "react";
+import { isSevere, issueLabel, STATUS_PAGE } from "@/lib/serviceStatus";
+import type { ServiceIssue, StatusService } from "@/lib/types";
 import {
   hint,
   strip,
@@ -9,7 +9,7 @@ import {
   stripLink,
   stripSevere,
   strips,
-} from './style.css';
+} from "./style.css";
 
 interface Scope {
   service: StatusService;
@@ -29,7 +29,7 @@ export const StatusScope = ({
   <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider>
 );
 
-const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** 障害の帯。状態名は日本語、障害のタイトルはステータスページの英語のまま */
 export const IssueStrips = ({
@@ -50,7 +50,7 @@ export const IssueStrips = ({
             className={clsx(strip, isSevere(issue.status) && stripSevere)}
           >
             <span className={stripLabel}>{issueLabel(issue)}</span>
-            {issue.incidents.map((i) => ` — ${i.name}`).join('')}{' '}
+            {issue.incidents.map((i) => ` — ${i.name}`).join("")}{" "}
             <a
               className={stripLink}
               href={first?.url ?? STATUS_PAGE[service].url}
@@ -81,8 +81,8 @@ export const OutageHint = () => {
   return (
     <span className={hint}>
       {service} 側で障害が発生中です（
-      {all.map((i) => i.component).join('・')}
-      ）。トークンではなく、そちらが原因かもしれません{' '}
+      {all.map((i) => i.component).join("・")}
+      ）。トークンではなく、そちらが原因かもしれません{" "}
       <a className={stripLink} href={url} {...ext}>
         ↗
       </a>

@@ -1,6 +1,6 @@
-import type { SectionState } from '../../shared/types';
-import { CloudflareError } from './cloudflare';
-import { GithubError } from './github';
+import type { SectionState } from "../../shared/types";
+import { CloudflareError } from "./cloudflare";
+import { GithubError } from "./github";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -13,19 +13,19 @@ export const settle = async <T>(
   permission: string,
 ): Promise<SectionState<T>> => {
   try {
-    return { status: 'ok', data: await fetcher() };
+    return { status: "ok", data: await fetcher() };
   } catch (e) {
     if (
       (e instanceof GithubError || e instanceof CloudflareError) &&
       (e.status === 401 || e.status === 403)
     ) {
-      return { status: 'forbidden', permission, message: messageOf(e) };
+      return { status: "forbidden", permission, message: messageOf(e) };
     }
-    return { status: 'error', message: messageOf(e) };
+    return { status: "error", message: messageOf(e) };
   }
 };
 
 export const unconfigured = <T>(setting: string): SectionState<T> => ({
-  status: 'unconfigured',
+  status: "unconfigured",
   setting,
 });

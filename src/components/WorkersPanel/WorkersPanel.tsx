@@ -1,16 +1,16 @@
-import clsx from 'clsx';
-import { fmtAgo, UNKNOWN } from '@/lib/format';
-import { WORKERS_PLANS, type WorkersPlan } from '@/lib/plans';
-import { statusText } from '@/lib/sectionStatus';
+import clsx from "clsx";
+import { fmtAgo, UNKNOWN } from "@/lib/format";
+import { WORKERS_PLANS, type WorkersPlan } from "@/lib/plans";
+import { statusText } from "@/lib/sectionStatus";
 import type {
   SectionState,
   WorkerBuild,
   WorkersBuildsSummary,
-} from '@/lib/types';
-import { type BuildKind, buildKind } from '@/lib/workerBuildKind';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
+} from "@/lib/types";
+import { type BuildKind, buildKind } from "@/lib/workerBuildKind";
+import { BasePanel } from "../shared/BasePanel/BasePanel";
+import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
+import { StatusNote } from "../shared/StatusNote/StatusNote";
 import {
   icon,
   iconFailure,
@@ -28,22 +28,22 @@ import {
   time,
   title,
   workflow,
-} from '../ActionsPanel/runHistory.css';
-import { emptyState, hash, quotaNote, quotaWrap, warn } from './style.css';
+} from "../ActionsPanel/runHistory.css";
+import { emptyState, hash, quotaNote, quotaWrap, warn } from "./style.css";
 
 const ICON: Record<BuildKind, { cls: string; char: string; label: string }> = {
-  success: { cls: iconSuccess, char: '✓', label: '成功' },
-  failure: { cls: iconFailure, char: '✕', label: '失敗' },
-  neutral: { cls: iconNeutral, char: '–', label: 'キャンセル/スキップ' },
-  running: { cls: iconRunning, char: '', label: 'ビルド中' },
-  queued: { cls: iconQueued, char: '•', label: '待機中' },
+  success: { cls: iconSuccess, char: "✓", label: "成功" },
+  failure: { cls: iconFailure, char: "✕", label: "失敗" },
+  neutral: { cls: iconNeutral, char: "–", label: "キャンセル/スキップ" },
+  running: { cls: iconRunning, char: "", label: "ビルド中" },
+  queued: { cls: iconQueued, char: "•", label: "待機中" },
 };
 
 const SOURCE_LABEL: Record<string, string> = {
-  push: 'push',
-  pull_request: 'PR',
-  manual: '手動',
-  api: 'API',
+  push: "push",
+  pull_request: "PR",
+  manual: "手動",
+  api: "API",
 };
 
 const fmtDuration = (b: WorkerBuild) => {
@@ -57,9 +57,9 @@ const fmtDuration = (b: WorkerBuild) => {
 };
 
 const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('ja-JP', {
-    month: 'numeric',
-    day: 'numeric',
+  new Date(iso).toLocaleDateString("ja-JP", {
+    month: "numeric",
+    day: "numeric",
   });
 
 interface Props {
@@ -68,19 +68,19 @@ interface Props {
 }
 
 export const WorkersPanel = ({ builds: state, plan }: Props) => {
-  const summary = state.status === 'ok' ? state.data : null;
+  const summary = state.status === "ok" ? state.data : null;
   const limit = WORKERS_PLANS[plan].buildMinutes;
   const builds = summary?.builds ?? [];
-  const failed = builds.filter((b) => buildKind(b) === 'failure').length;
+  const failed = builds.filter((b) => buildKind(b) === "failure").length;
   const running = builds.filter((b) =>
-    ['running', 'queued'].includes(buildKind(b)),
+    ["running", "queued"].includes(buildKind(b)),
   ).length;
   const counts = [
     running ? `${running} ビルド中` : null,
     failed ? `${failed} 失敗` : null,
   ]
     .filter(Boolean)
-    .join(' / ');
+    .join(" / ");
 
   // 今期の終わり（end）は次の期間の始まりなので、表示は前日にする
   const periodLabel = summary
@@ -92,7 +92,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
   return (
     <BasePanel
       title="Workers Builds"
-      icon={'☁\uFE0E'}
+      icon={"☁\uFE0E"}
       subTitle={
         summary
           ? `${periodLabel} のビルド時間 · ${summary.workerCount} Worker`
@@ -102,7 +102,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
         summary ? `${summary.usedMinutes.toLocaleString()} 分` : undefined
       }
     >
-      {state.status !== 'ok' ? (
+      {state.status !== "ok" ? (
         <>
           <div className={quotaWrap}>
             <QuotaBar
@@ -130,7 +130,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
               がないため、各ビルドの所要時間（1分単位で切り上げ）から推定
             </span>
             {(state.data.limitReached ||
-              (plan === 'free' && state.data.usedMinutes >= limit)) && (
+              (plan === "free" && state.data.usedMinutes >= limit)) && (
               <span className={warn}>
                 ⚠ ビルド時間の上限に達しています。
                 {fmtDate(state.data.period.end)}
@@ -141,7 +141,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
 
           <div className={section}>
             <p className={sectionHead}>
-              ビルド履歴{counts ? ` · ${counts}` : ''}
+              ビルド履歴{counts ? ` · ${counts}` : ""}
               <span className={sectionNote}>Git 連携している Worker</span>
             </p>
             {builds.length === 0 ? (
@@ -162,7 +162,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
                         {k.char}
                       </span>
                       <span className={title}>
-                        {b.commitMessage?.split('\n')[0] || '(メッセージなし)'}{' '}
+                        {b.commitMessage?.split("\n")[0] || "(メッセージなし)"}{" "}
                         <span className={workflow}>· {b.worker}</span>
                       </span>
                       <span className={time}>{fmtAgo(b.createdAt)}</span>
@@ -177,7 +177,7 @@ export const WorkersPanel = ({ builds: state, plan }: Props) => {
                             {b.commitHash.slice(0, 7)}
                           </span>
                         )}
-                        {buildKind(b) !== 'queued' && (
+                        {buildKind(b) !== "queued" && (
                           <span>{fmtDuration(b)}</span>
                         )}
                       </span>

@@ -7,8 +7,8 @@ import type {
   PremiumRequestUsage,
   TokenInfo,
   WorkflowRun,
-} from '../../shared/types';
-import type { Env } from '../env';
+} from "../../shared/types";
+import type { Env } from "../env";
 
 export class GithubError extends Error {
   constructor(
@@ -26,16 +26,16 @@ const ghResponse = async (
   init: RequestInit = {},
 ): Promise<Response> => {
   if (!env.GITHUB_TOKEN) {
-    throw new GithubError(500, 'GITHUB_TOKEN が設定されていません');
+    throw new GithubError(500, "GITHUB_TOKEN が設定されていません");
   }
   const res = await fetch(`https://api.github.com${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
       // User-Agent がないと GitHub に拒否される
-      'User-Agent': 'codespacedash',
+      "User-Agent": "codespacedash",
     },
   });
   if (!res.ok) {
@@ -74,8 +74,8 @@ const loadUser = async (env: Env) => {
   if (cachedUser && Date.now() - cachedUser.at < 10 * 60_000) {
     return cachedUser;
   }
-  const res = await ghResponse(env, '/user');
-  const u = (await res.json()) as Omit<GithubUser, 'plan'> & {
+  const res = await ghResponse(env, "/user");
+  const u = (await res.json()) as Omit<GithubUser, "plan"> & {
     plan?: { name?: string };
   };
   cachedUser = {
@@ -87,7 +87,7 @@ const loadUser = async (env: Env) => {
       plan: u.plan?.name ?? null,
     },
     // Fine-grained PAT・期限つきの classic PAT のときだけ付く（無期限なら付かない）
-    tokenExpiration: res.headers.get('github-authentication-token-expiration'),
+    tokenExpiration: res.headers.get("github-authentication-token-expiration"),
     at: Date.now(),
   };
   return cachedUser;
@@ -109,7 +109,7 @@ export const parseTokenExpiration = (raw: string | null): string | null => {
   }
   const m = EXPIRATION.exec(raw.trim());
   const time = m
-    ? Date.parse(`${m[1]}T${m[2]}${m[3] === 'UTC' ? 'Z' : m[3]}`)
+    ? Date.parse(`${m[1]}T${m[2]}${m[3] === "UTC" ? "Z" : m[3]}`)
     : Number.NaN;
   if (Number.isNaN(time)) {
     throw new GithubError(502, `トークンの期限を読み取れません: ${raw}`);
@@ -122,7 +122,7 @@ export const getGithubToken = async (env: Env): Promise<TokenInfo> => ({
   expiresAt: parseTokenExpiration((await loadUser(env)).tokenExpiration),
 });
 
-interface RawCodespace extends Omit<Codespace, 'has_unpushed_changes'> {
+interface RawCodespace extends Omit<Codespace, "has_unpushed_changes"> {
   git_status?: {
     has_uncommitted_changes?: boolean;
     has_unpushed_changes?: boolean;
@@ -176,20 +176,20 @@ const CODESPACE_NAME = /^[A-Za-z0-9-]{1,100}$/;
 
 export const stopCodespace = async (env: Env, name: string) => {
   if (!CODESPACE_NAME.test(name)) {
-    throw new GithubError(400, 'Codespace名が不正です');
+    throw new GithubError(400, "Codespace名が不正です");
   }
-  await gh(env, `/user/codespaces/${name}/stop`, { method: 'POST' });
+  await gh(env, `/user/codespaces/${name}/stop`, { method: "POST" });
 };
 
 /** タイムゾーン基準の「今月」 */
-export const currentPeriod = (timeZone = 'Asia/Tokyo') => {
-  const parts = new Intl.DateTimeFormat('en-US', {
+export const currentPeriod = (timeZone = "Asia/Tokyo") => {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
-    year: 'numeric',
-    month: 'numeric',
+    year: "numeric",
+    month: "numeric",
   }).formatToParts(new Date());
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return { year: get('year'), month: get('month') };
+  return { year: get("year"), month: get("month") };
 };
 
 const pickItem = (i: BillingUsageItem): BillingUsageItem => ({
@@ -242,7 +242,7 @@ interface RawUsageReportItem {
 }
 
 const isActionsMinutes = (i: { product: string; unitType: string }) =>
-  i.product.toLowerCase() === 'actions' && i.unitType === 'minutes';
+  i.product.toLowerCase() === "actions" && i.unitType === "minutes";
 
 const PUBLIC_REPOS_PAGE = 100;
 
@@ -287,7 +287,7 @@ export const withoutPublicActions = async (
       // 課金された分（公開リポジトリの larger runner など）は残す
       const freePublic =
         i.netAmount === 0 &&
-        publicRepos.has((i.repositoryName ?? '').toLowerCase());
+        publicRepos.has((i.repositoryName ?? "").toLowerCase());
       if (!isActionsMinutes(i) || freePublic) {
         continue;
       }
@@ -323,7 +323,7 @@ export const withoutPublicActions = async (
     };
   } catch (e) {
     // 明細が取れなければ summary のまま（公開分も含むので多めに出る＝安全側）
-    console.warn('actions usage report failed', e);
+    console.warn("actions usage report failed", e);
     return summary;
   }
 };
@@ -384,7 +384,7 @@ const toRun = (repo: RawRepo, r: RawRun): WorkflowRun => ({
   id: r.id,
   repo: repo.full_name,
   private: repo.private,
-  workflowName: r.name ?? 'workflow',
+  workflowName: r.name ?? "workflow",
   title: r.display_title,
   branch: r.head_branch,
   event: r.event,
@@ -419,7 +419,7 @@ const fetchRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
   );
 
   const failures = results.filter(
-    (r): r is PromiseRejectedResult => r.status === 'rejected',
+    (r): r is PromiseRejectedResult => r.status === "rejected",
   );
   // 全リポジトリで失敗したら権限不足とみなしてエラーにする（一部だけなら無視）
   if (repos.length > 0 && failures.length === repos.length) {
@@ -427,13 +427,13 @@ const fetchRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
     throw reason instanceof GithubError && reason.status === 403
       ? new GithubError(
           403,
-          'Actions の履歴を取得できません。GITHUB_TOKEN に Actions (read) 権限が必要です',
+          "Actions の履歴を取得できません。GITHUB_TOKEN に Actions (read) 権限が必要です",
         )
       : reason;
   }
 
   const sorted = results
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -453,8 +453,8 @@ export const listRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
   if (runsMemo && Date.now() - runsMemo.at < RUNS_CACHE_SEC * 1000) {
     return runsMemo.runs;
   }
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://codespacedash.internal/actions-runs');
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request("https://codespacedash.internal/actions-runs");
   const hit = cache ? await cache.match(key) : undefined;
   if (hit) {
     const runs = await hit.json<WorkflowRun[]>();
@@ -467,8 +467,8 @@ export const listRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
     key,
     new Response(JSON.stringify(runs), {
       headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': `max-age=${RUNS_CACHE_SEC}`,
+        "Content-Type": "application/json",
+        "Cache-Control": `max-age=${RUNS_CACHE_SEC}`,
       },
     }),
   );

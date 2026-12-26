@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, SessionExpiredError } from '@/lib/api';
-import { IS_STATIC_PREVIEW } from '@/lib/preview';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, SessionExpiredError } from "@/lib/api";
+import { IS_STATIC_PREVIEW } from "@/lib/preview";
 import type {
   DashboardApiResponse,
   DashboardResponse,
   WorkersBuildsResponse,
-} from '@/lib/types';
+} from "@/lib/types";
 
 const REFRESH_MS = 60_000;
 
@@ -17,14 +17,14 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 const fetchDashboard = async (): Promise<DashboardResponse> => {
   const [dashboard, workers] = await Promise.all([
-    api.get<DashboardApiResponse>('/dashboard'),
+    api.get<DashboardApiResponse>("/dashboard"),
     api
-      .get<WorkersBuildsResponse>('/workers-builds')
+      .get<WorkersBuildsResponse>("/workers-builds")
       .catch((e): WorkersBuildsResponse => {
         if (e instanceof SessionExpiredError) {
           throw e;
         }
-        return { builds: { status: 'error', message: messageOf(e) } };
+        return { builds: { status: "error", message: messageOf(e) } };
       }),
   ]);
   return {
@@ -82,7 +82,7 @@ export const useDashboard = () => {
   const stopCodespace = useCallback(
     async (name: string) => {
       if (IS_STATIC_PREVIEW) {
-        throw new Error('静的プレビューでは停止できません');
+        throw new Error("静的プレビューでは停止できません");
       }
       await api.post(`/codespaces/${encodeURIComponent(name)}/stop`);
       // 停止処理は数秒かかるので少し待ってから再取得
@@ -106,28 +106,28 @@ export const useDashboard = () => {
         void fetchAll();
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [fetchAll]);
 
   // タブのタイトルに稼働中の台数、アプリアイコンのバッジにつけっぱなしの台数を出す
   useEffect(() => {
     const codespaces =
-      data?.github.codespaces.status === 'ok'
+      data?.github.codespaces.status === "ok"
         ? data.github.codespaces.data
         : null;
     if (!data || !codespaces) {
       return;
     }
-    const running = codespaces.filter((c) => c.state === 'Available').length;
-    document.title = running ? `(${running}) QuotaDash` : 'QuotaDash';
+    const running = codespaces.filter((c) => c.state === "Available").length;
+    document.title = running ? `(${running}) QuotaDash` : "QuotaDash";
 
     const forgotten = codespaces.filter(
       (c) =>
-        c.state === 'Available' &&
+        c.state === "Available" &&
         c.last_used_at &&
         (Date.now() - new Date(c.last_used_at).getTime()) / 60_000 >=
           data.notifyAfterMin,

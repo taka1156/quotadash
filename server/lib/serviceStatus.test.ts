@@ -5,27 +5,27 @@ import {
   expect,
   it,
   vi,
-} from 'vite-plus/test';
-import type { ComponentStatus } from '../../shared/types';
-import { json } from '../testing/fakeEnv';
+} from "vite-plus/test";
+import type { ComponentStatus } from "../../shared/types";
+import { json } from "../testing/fakeEnv";
 
 // 5分のキャッシュをモジュール内に持つので、テストごとに読み直す
-const load = () => import('./serviceStatus');
+const load = () => import("./serviceStatus");
 
-const NOW = new Date('2026-11-27T05:00:00Z');
+const NOW = new Date("2026-11-27T05:00:00Z");
 const fetchMock = vi.fn<typeof fetch>();
 
 const component = (
   id: string,
   name: string,
-  status: 'operational' | ComponentStatus,
+  status: "operational" | ComponentStatus,
   p: Record<string, unknown> = {},
 ) => ({ id, name, status, ...p });
 
 const summaries = (r: { github?: unknown; cloudflare?: unknown }) =>
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
-    const body = url.startsWith('https://www.githubstatus.com/')
+    const body = url.startsWith("https://www.githubstatus.com/")
       ? r.github
       : r.cloudflare;
     return body instanceof Response ? body : json(body ?? {});
@@ -33,10 +33,10 @@ const summaries = (r: { github?: unknown; cloudflare?: unknown }) =>
 
 beforeEach(() => {
   vi.resetModules();
-  vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   fetchMock.mockReset();
-  vi.stubGlobal('fetch', fetchMock);
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -44,94 +44,94 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('toIssues', () => {
-  it('見ているコンポーネントのうち正常でないものに、関係する障害とメンテナンスを添える', async () => {
+describe("toIssues", () => {
+  it("見ているコンポーネントのうち正常でないものに、関係する障害とメンテナンスを添える", async () => {
     const { toIssues } = await load();
     expect(
-      toIssues('github', {
+      toIssues("github", {
         components: [
-          component('g', 'Git Operations', 'major_outage'),
-          component('a', 'Actions', 'degraded_performance'),
-          component('c', 'Copilot', 'operational'),
-          component('grp', 'Codespaces', 'partial_outage', { group: true }),
-          component('cs', 'Codespaces', 'under_maintenance'),
+          component("g", "Git Operations", "major_outage"),
+          component("a", "Actions", "degraded_performance"),
+          component("c", "Copilot", "operational"),
+          component("grp", "Codespaces", "partial_outage", { group: true }),
+          component("cs", "Codespaces", "under_maintenance"),
           // 同じ名前が重なっていたら最初の1つだけ
-          component('a2', 'Actions', 'major_outage'),
+          component("a2", "Actions", "major_outage"),
         ],
         incidents: [
           {
-            id: 'i1',
-            name: 'Delays in Actions',
-            shortlink: 'https://stspg.io/x',
-            components: [{ id: 'a' }, { id: 'g' }],
+            id: "i1",
+            name: "Delays in Actions",
+            shortlink: "https://stspg.io/x",
+            components: [{ id: "a" }, { id: "g" }],
           },
-          { id: 'i2', name: 'Unrelated', components: [{ id: 'g' }] },
-          { id: 'i3', name: 'No components' },
+          { id: "i2", name: "Unrelated", components: [{ id: "g" }] },
+          { id: "i3", name: "No components" },
         ],
         scheduled_maintenances: [
           {
-            id: 'm1',
-            name: 'Codespaces maintenance',
+            id: "m1",
+            name: "Codespaces maintenance",
             shortlink: null,
-            components: [{ id: 'cs' }],
+            components: [{ id: "cs" }],
           },
         ],
       }),
     ).toEqual([
       {
-        component: 'Actions',
-        status: 'degraded_performance',
+        component: "Actions",
+        status: "degraded_performance",
         incidents: [
-          { id: 'i1', name: 'Delays in Actions', url: 'https://stspg.io/x' },
+          { id: "i1", name: "Delays in Actions", url: "https://stspg.io/x" },
         ],
       },
       {
-        component: 'Codespaces',
-        status: 'under_maintenance',
+        component: "Codespaces",
+        status: "under_maintenance",
         incidents: [
           {
-            id: 'm1',
-            name: 'Codespaces maintenance',
-            url: 'https://www.githubstatus.com/incidents/m1',
+            id: "m1",
+            name: "Codespaces maintenance",
+            url: "https://www.githubstatus.com/incidents/m1",
           },
         ],
       },
     ]);
   });
 
-  it('項目が欠けていても空として扱う', async () => {
+  it("項目が欠けていても空として扱う", async () => {
     const { toIssues } = await load();
-    expect(toIssues('cloudflare', {})).toEqual([]);
+    expect(toIssues("cloudflare", {})).toEqual([]);
     expect(
-      toIssues('cloudflare', {
-        components: [component('w', 'Workers', 'partial_outage')],
+      toIssues("cloudflare", {
+        components: [component("w", "Workers", "partial_outage")],
       }),
     ).toEqual([
-      { component: 'Workers', status: 'partial_outage', incidents: [] },
+      { component: "Workers", status: "partial_outage", incidents: [] },
     ]);
   });
 });
 
-describe('getServiceStatus', () => {
-  it('両方の summary.json を連絡先つきの User-Agent で取り、5分はキャッシュする', async () => {
+describe("getServiceStatus", () => {
+  it("両方の summary.json を連絡先つきの User-Agent で取り、5分はキャッシュする", async () => {
     summaries({
-      github: { components: [component('a', 'Actions', 'major_outage')] },
+      github: { components: [component("a", "Actions", "major_outage")] },
       cloudflare: {
-        components: [component('b', 'Workers Builds', 'degraded_performance')],
+        components: [component("b", "Workers Builds", "degraded_performance")],
       },
     });
     const { getServiceStatus } = await load();
     const first = await getServiceStatus();
-    expect(first.github.map((i) => i.component)).toEqual(['Actions']);
+    expect(first.github.map((i) => i.component)).toEqual(["Actions"]);
     expect(first.cloudflare.map((i) => i.component)).toEqual([
-      'Workers Builds',
+      "Workers Builds",
     ]);
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      'https://www.githubstatus.com/api/v2/summary.json',
-      'https://www.cloudflarestatus.com/api/v2/summary.json',
+      "https://www.githubstatus.com/api/v2/summary.json",
+      "https://www.cloudflarestatus.com/api/v2/summary.json",
     ]);
     expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({
-      'User-Agent': expect.stringContaining('github.com/taka1156/quotadash'),
+      "User-Agent": expect.stringContaining("github.com/taka1156/quotadash"),
     });
 
     vi.setSystemTime(new Date(NOW.getTime() + 4 * 60_000));
@@ -143,24 +143,24 @@ describe('getServiceStatus', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
-  it('取れなかったサービスは空にして、もう片方は返す', async () => {
+  it("取れなかったサービスは空にして、もう片方は返す", async () => {
     summaries({
-      github: new Response('down', { status: 503 }),
-      cloudflare: { components: [component('w', 'Workers', 'major_outage')] },
+      github: new Response("down", { status: 503 }),
+      cloudflare: { components: [component("w", "Workers", "major_outage")] },
     });
     const { getServiceStatus } = await load();
     const out = await getServiceStatus();
     expect(out.github).toEqual([]);
     expect(out.cloudflare).toHaveLength(1);
     expect(console.warn).toHaveBeenCalledWith(
-      'service status unavailable',
-      'github',
-      new Error('GitHub Status 503'),
+      "service status unavailable",
+      "github",
+      new Error("GitHub Status 503"),
     );
   });
 
-  it('通信できなくても空にする', async () => {
-    fetchMock.mockRejectedValue(new TypeError('network'));
+  it("通信できなくても空にする", async () => {
+    fetchMock.mockRejectedValue(new TypeError("network"));
     const { getServiceStatus } = await load();
     expect(await getServiceStatus()).toEqual({ github: [], cloudflare: [] });
   });

@@ -1,5 +1,5 @@
-import { GITHUB_PLANS, type GithubPlan } from './plans';
-import type { BillingUsageSummary } from './types';
+import { GITHUB_PLANS, type GithubPlan } from "./plans";
+import type { BillingUsageSummary } from "./types";
 
 const BASE_CORES = 2;
 
@@ -27,7 +27,7 @@ const coresOf = (sku: string) => {
 };
 
 /** その月の時間数（GB-時間 → GB-月 の換算に使う） */
-const hoursInMonth = (period: BillingUsageSummary['timePeriod']) => {
+const hoursInMonth = (period: BillingUsageSummary["timePeriod"]) => {
   if (!period.month) {
     return (365 * 24) / 12;
   }
@@ -42,7 +42,7 @@ const hoursInMonth = (period: BillingUsageSummary['timePeriod']) => {
 const toGbMonth = (
   quantity: number,
   unit: string,
-  period: BillingUsageSummary['timePeriod'],
+  period: BillingUsageSummary["timePeriod"],
 ) => (/hour/i.test(unit) ? quantity / hoursInMonth(period) : quantity);
 
 /** summary があれば必ず結果を返す（null を渡したときだけ null） */
@@ -56,7 +56,7 @@ export function codespacesQuota(
 ): QuotaUsage | null;
 export function codespacesQuota(
   summary: BillingUsageSummary | null,
-  plan: GithubPlan = 'free',
+  plan: GithubPlan = "free",
 ): QuotaUsage | null {
   const items =
     summary?.usageItems.filter((i) => /codespaces/i.test(i.product)) ?? [];

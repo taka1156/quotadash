@@ -1,14 +1,14 @@
-import clsx from 'clsx';
-import { useId } from 'react';
-import { FavoritesTab } from '@/components/Settings/FavoritesTab';
-import { NotificationsSection } from '@/components/Settings/NotificationsSection';
-import { DebugSection, PlansSection } from '@/components/Settings/Sections';
-import { TokensSection } from '@/components/Settings/TokensSection';
-import { routeHref, type SettingsSection } from '@/hooks/useRoute';
-import type { DebugSettings, Settings } from '@/hooks/useSettings';
-import type { ResolvedPlans } from '@/lib/debug';
-import { IS_STATIC_PREVIEW } from '@/lib/preview';
-import type { DashboardResponse } from '@/lib/types';
+import clsx from "clsx";
+import { useId } from "react";
+import { FavoritesTab } from "@/components/Settings/FavoritesTab";
+import { NotificationsSection } from "@/components/Settings/NotificationsSection";
+import { DebugSection, PlansSection } from "@/components/Settings/Sections";
+import { TokensSection } from "@/components/Settings/TokensSection";
+import { routeHref, type SettingsSection } from "@/hooks/useRoute";
+import type { DebugSettings, Settings } from "@/hooks/useSettings";
+import type { ResolvedPlans } from "@/lib/debug";
+import { IS_STATIC_PREVIEW } from "@/lib/preview";
+import type { DashboardResponse } from "@/lib/types";
 import {
   back,
   backText,
@@ -21,7 +21,7 @@ import {
   page,
   panel,
   title,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   section: SettingsSection;
@@ -29,7 +29,7 @@ interface Props {
   settings: Settings;
   plans: ResolvedPlans;
   /** 取得前は null */
-  tokens: DashboardResponse['tokens'] | null;
+  tokens: DashboardResponse["tokens"] | null;
   /** 期限が近い・切れたトークンがあるか（メニューに点を付ける） */
   tokenAlert: boolean;
   onChange: (patch: Partial<Settings>) => void;
@@ -37,11 +37,11 @@ interface Props {
 }
 
 const LABELS: Record<SettingsSection, string> = {
-  plans: 'プラン',
-  favorites: 'お気に入り',
-  tokens: 'トークン',
-  notifications: '通知',
-  debug: 'デバッグ',
+  plans: "プラン",
+  favorites: "お気に入り",
+  tokens: "トークン",
+  notifications: "通知",
+  debug: "デバッグ",
 };
 
 /** 設定ページ。PC は左にメニュー、スマホは上に横スクロールのタブ */
@@ -58,15 +58,15 @@ export const SettingsPage = ({
   const id = useId();
   // 静的プレビューは通知（Service Worker）を使わない
   const sections = (Object.keys(LABELS) as SettingsSection[]).filter(
-    (s) => !(IS_STATIC_PREVIEW && s === 'notifications'),
+    (s) => !(IS_STATIC_PREVIEW && s === "notifications"),
   );
-  const current = sections.includes(section) ? section : 'plans';
+  const current = sections.includes(section) ? section : "plans";
   const debugOn = settings.debug.enabled;
 
   return (
     <div className={page}>
       <header className={bar}>
-        <a className={back} href={routeHref({ page: 'dashboard' })}>
+        <a className={back} href={routeHref({ page: "dashboard" })}>
           ← <span className={backText}>ダッシュボード</span>
         </a>
         <h1 className={title}>設定</h1>
@@ -81,11 +81,11 @@ export const SettingsPage = ({
               id={`${id}-${s}`}
               aria-selected={current === s}
               aria-controls={`${id}-panel`}
-              className={clsx(navItem, s === 'debug' && debugOn && navDebugOn)}
+              className={clsx(navItem, s === "debug" && debugOn && navDebugOn)}
               onClick={() => onSection(s)}
             >
-              {s === 'debug' && debugOn ? 'デバッグ ●' : LABELS[s]}
-              {s === 'tokens' && tokenAlert && (
+              {s === "debug" && debugOn ? "デバッグ ●" : LABELS[s]}
+              {s === "tokens" && tokenAlert && (
                 <span className={dot} title="要確認" />
               )}
             </button>
@@ -97,20 +97,20 @@ export const SettingsPage = ({
           id={`${id}-panel`}
           aria-labelledby={`${id}-${current}`}
         >
-          {current === 'plans' ? (
+          {current === "plans" ? (
             <PlansSection
               settings={settings}
               plans={plans}
               onChange={onChange}
             />
-          ) : current === 'favorites' ? (
+          ) : current === "favorites" ? (
             <FavoritesTab
               favorites={settings.favorites}
               onChange={(favorites) => onChange({ favorites })}
             />
-          ) : current === 'tokens' ? (
+          ) : current === "tokens" ? (
             <TokensSection tokens={tokens} />
-          ) : current === 'notifications' ? (
+          ) : current === "notifications" ? (
             <NotificationsSection />
           ) : (
             <DebugSection

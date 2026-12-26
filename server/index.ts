@@ -1,5 +1,5 @@
-import { Hono } from 'hono';
-import { secureHeaders } from 'hono/secure-headers';
+import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import {
   type ApiErrorBody,
   CSRF_HEADER,
@@ -9,16 +9,16 @@ import {
   type PushConfigResponse,
   type RepoCandidatesResponse,
   type WorkersBuildsResponse,
-} from '../shared/types';
-import { type AppEnv, type Env, numVar } from './env';
-import { cloudflareAccess } from './lib/access';
+} from "../shared/types";
+import { type AppEnv, type Env, numVar } from "./env";
+import { cloudflareAccess } from "./lib/access";
 import {
   CloudflareError,
   getCloudflareToken,
   getWorkersBuilds,
   workersConfigured,
-} from './lib/cloudflare';
-import { getCloudflareUsage } from './lib/cloudflareUsage';
+} from "./lib/cloudflare";
+import { getCloudflareUsage } from "./lib/cloudflareUsage";
 import {
   currentPeriod,
   GithubError,
@@ -29,55 +29,55 @@ import {
   listCodespaces,
   listRecentRuns,
   stopCodespace,
-} from './lib/github';
-import { checkForgottenCodespaces } from './lib/notify';
+} from "./lib/github";
+import { checkForgottenCodespaces } from "./lib/notify";
 import {
   listPullRequests,
   listRepoCandidates,
   parseRepoList,
-} from './lib/pulls';
+} from "./lib/pulls";
 import {
   deleteSubscription,
   parseSubscription,
   pushEnabled,
   saveSubscription,
   sendToAll,
-} from './lib/push';
-import { settle, unconfigured } from './lib/section';
-import { getServiceStatus } from './lib/serviceStatus';
-import { checkServiceStatus } from './lib/statusNotify';
-import { checkTokenExpiry } from './lib/tokenNotify';
+} from "./lib/push";
+import { settle, unconfigured } from "./lib/section";
+import { getServiceStatus } from "./lib/serviceStatus";
+import { checkServiceStatus } from "./lib/statusNotify";
+import { checkTokenExpiry } from "./lib/tokenNotify";
 
-const api = new Hono<AppEnv>().basePath('/api');
+const api = new Hono<AppEnv>().basePath("/api");
 
 api.use(secureHeaders());
 api.use(cloudflareAccess);
 api.use(async (c, next) => {
   // 非GETはカスタムヘッダー必須（クロスオリジンからは preflight で弾かれる）
-  if (c.req.method !== 'GET' && c.req.header(CSRF_HEADER) !== CSRF_VALUE) {
-    return c.json<ApiErrorBody>({ error: 'Forbidden' }, 403);
+  if (c.req.method !== "GET" && c.req.header(CSRF_HEADER) !== CSRF_VALUE) {
+    return c.json<ApiErrorBody>({ error: "Forbidden" }, 403);
   }
   await next();
-  c.header('Cache-Control', 'no-store');
+  c.header("Cache-Control", "no-store");
 });
 
 // 足りないときに案内する権限名（Fine-grained PAT / Cloudflare API トークン）
 const PERM = {
-  codespaces: 'Codespaces: Read',
-  plan: 'Plan: Read',
-  actions: 'Actions: Read（Repository permissions）',
-  pulls: 'Pull requests: Read（Repository permissions）',
-  metadata: 'Metadata: Read（Repository permissions）',
-  builds: 'Workers Builds Configuration: Read と Workers Scripts: Read',
+  codespaces: "Codespaces: Read",
+  plan: "Plan: Read",
+  actions: "Actions: Read（Repository permissions）",
+  pulls: "Pull requests: Read（Repository permissions）",
+  metadata: "Metadata: Read（Repository permissions）",
+  builds: "Workers Builds Configuration: Read と Workers Scripts: Read",
   // 使用量は項目ごとに判定するので、ここは全体が取れなかったとき用
-  analytics: 'Account Analytics: Read',
+  analytics: "Account Analytics: Read",
   // トークン自体が拒否されたとき（権限ではなく再発行が必要）
-  token: 'トークンの再発行',
+  token: "トークンの再発行",
 } as const;
 
-const CF_SETTING = 'CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID';
+const CF_SETTING = "CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID";
 
-api.get('/dashboard', async (c) => {
+api.get("/dashboard", async (c) => {
   const user = await getUser(c.env);
   // TIMEZONE が不正なら、今月を使う項目（課金・Copilot）だけをエラーにする
   const period = () => currentPeriod(c.env.TIMEZONE);
@@ -123,7 +123,7 @@ api.get('/dashboard', async (c) => {
 
 // Workers Builds は Preview の数だけ API を呼ぶので、/dashboard とは別の Worker 呼び出しにして
 // サブリクエストの上限（Free は1回50）を分ける
-api.get('/workers-builds', async (c) => {
+api.get("/workers-builds", async (c) => {
   const builds = workersConfigured(c.env)
     ? await settle(() => getWorkersBuilds(c.env), PERM.builds)
     : unconfigured<never>(CF_SETTING);
@@ -131,24 +131,24 @@ api.get('/workers-builds', async (c) => {
 });
 
 // お気に入りリポジトリのオープンな PR（お気に入りは端末ごとなのでクエリで受け取る）
-api.get('/pulls', async (c) => {
-  const repos = parseRepoList(c.req.query('repos'));
+api.get("/pulls", async (c) => {
+  const repos = parseRepoList(c.req.query("repos"));
   const pulls = await settle(() => listPullRequests(c.env, repos), PERM.pulls);
   return c.json<PullsResponse>({ pulls, fetchedAt: new Date().toISOString() });
 });
 
-api.get('/repos', async (c) => {
+api.get("/repos", async (c) => {
   const repos = await settle(() => listRepoCandidates(c.env), PERM.metadata);
   return c.json<RepoCandidatesResponse>({ repos });
 });
 
-api.post('/codespaces/:name/stop', async (c) => {
-  await stopCodespace(c.env, c.req.param('name'));
+api.post("/codespaces/:name/stop", async (c) => {
+  await stopCodespace(c.env, c.req.param("name"));
   return c.json({ ok: true });
 });
 
 // ── Web Push ──
-api.get('/push/config', (c) => {
+api.get("/push/config", (c) => {
   // pushEnabled なら VAPID_PUBLIC_KEY は必ず入っている
   const enabled = pushEnabled(c.env);
   return c.json<PushConfigResponse>({
@@ -157,9 +157,9 @@ api.get('/push/config', (c) => {
   });
 });
 
-api.post('/push/subscriptions', async (c) => {
+api.post("/push/subscriptions", async (c) => {
   if (!pushEnabled(c.env)) {
-    return c.json<ApiErrorBody>({ error: 'プッシュ通知が未設定です' }, 503);
+    return c.json<ApiErrorBody>({ error: "プッシュ通知が未設定です" }, 503);
   }
   let sub: ReturnType<typeof parseSubscription>;
   try {
@@ -171,26 +171,26 @@ api.post('/push/subscriptions', async (c) => {
   return c.json({ ok: true }, 201);
 });
 
-api.delete('/push/subscriptions', async (c) => {
+api.delete("/push/subscriptions", async (c) => {
   const { endpoint } = await c.req.json<{ endpoint?: unknown }>();
-  if (typeof endpoint !== 'string') {
-    return c.json<ApiErrorBody>({ error: 'endpoint が必要です' }, 400);
+  if (typeof endpoint !== "string") {
+    return c.json<ApiErrorBody>({ error: "endpoint が必要です" }, 400);
   }
   await deleteSubscription(c.env, endpoint);
   return c.json({ ok: true });
 });
 
-api.post('/push/test', async (c) => {
+api.post("/push/test", async (c) => {
   const result = await sendToAll(c.env, {
-    title: 'QuotaDash',
-    body: 'テスト通知です。この端末で通知を受け取れます。',
-    url: '/',
-    tag: 'test',
+    title: "QuotaDash",
+    body: "テスト通知です。この端末で通知を受け取れます。",
+    url: "/",
+    tag: "test",
   });
   return c.json(result);
 });
 
-api.notFound((c) => c.json<ApiErrorBody>({ error: 'Not Found' }, 404));
+api.notFound((c) => c.json<ApiErrorBody>({ error: "Not Found" }, 404));
 
 api.onError((err, c) => {
   if (err instanceof GithubError) {
@@ -202,7 +202,7 @@ api.onError((err, c) => {
     return c.json<ApiErrorBody>({ error: err.message }, 502);
   }
   console.error(err);
-  return c.json<ApiErrorBody>({ error: 'Internal Server Error' }, 500);
+  return c.json<ApiErrorBody>({ error: "Internal Server Error" }, 500);
 });
 
 export default {
@@ -216,8 +216,8 @@ export default {
         checkServiceStatus(env),
       ]).then((results) => {
         for (const r of results) {
-          if (r.status === 'rejected') {
-            console.error('scheduled task failed', r.reason);
+          if (r.status === "rejected") {
+            console.error("scheduled task failed", r.reason);
           }
         }
       }),

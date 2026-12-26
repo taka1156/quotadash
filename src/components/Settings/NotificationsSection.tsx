@@ -1,5 +1,5 @@
-import { type PushStatus, usePush } from '@/hooks/usePush';
-import { Icon } from '../shared/Icon/Icon';
+import { type PushStatus, usePush } from "@/hooks/usePush";
+import { Icon } from "../shared/Icon/Icon";
 import {
   actions,
   legend,
@@ -7,17 +7,17 @@ import {
   pushState,
   rowHint,
   smallBtn,
-} from './style.css';
+} from "./style.css";
 
 const PUSH_HINT: Record<
-  Exclude<PushStatus, 'loading' | 'on' | 'off'>,
+  Exclude<PushStatus, "loading" | "on" | "off">,
   string
 > = {
-  'needs-install':
-    'iPhone/iPad では「共有 → ホーム画面に追加」で開いたアプリから通知を有効にできます',
-  unsupported: 'このブラウザはプッシュ通知に対応していません',
-  disabled: 'サーバー側でプッシュ通知が設定されていません（VAPID鍵）',
-  denied: 'ブラウザの設定で通知がブロックされています',
+  "needs-install":
+    "iPhone/iPad では「共有 → ホーム画面に追加」で開いたアプリから通知を有効にできます",
+  unsupported: "このブラウザはプッシュ通知に対応していません",
+  disabled: "サーバー側でプッシュ通知が設定されていません（VAPID鍵）",
+  denied: "ブラウザの設定で通知がブロックされています",
 };
 
 /** 設定ページの「通知」：この端末でプッシュ通知を受け取るか */
@@ -30,9 +30,9 @@ export const NotificationsSection = () => {
       <p className={rowHint}>
         Codespaces の消し忘れを通知します。通知の設定は端末ごとです。
       </p>
-      {status === 'loading' ? (
+      {status === "loading" ? (
         <p className={rowHint}>確認中…</p>
-      ) : status === 'on' ? (
+      ) : status === "on" ? (
         <>
           <p className={pushState}>
             <Icon name="bell" /> 通知オン
@@ -56,7 +56,7 @@ export const NotificationsSection = () => {
             </button>
           </div>
         </>
-      ) : status === 'off' ? (
+      ) : status === "off" ? (
         <>
           <p className={pushState}>
             <Icon name="bellOff" /> 通知オフ
@@ -74,7 +74,7 @@ export const NotificationsSection = () => {
         </>
       ) : (
         <p className={pushState}>
-          <Icon name={status === 'needs-install' ? 'smartphone' : 'bellOff'} />{' '}
+          <Icon name={status === "needs-install" ? "smartphone" : "bellOff"} />{" "}
           {PUSH_HINT[status]}
         </p>
       )}
