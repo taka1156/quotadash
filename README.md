@@ -24,16 +24,17 @@
 ## ローカル開発
 
 ```bash
-pnpm install
+vp install
 cp .dev.vars.example .dev.vars   # GITHUB_TOKEN などを記入
-pnpm dev                         # http://localhost:5173（/api も同じオリジンで動く）
-pnpm test                        # Vitest（関数・API・画面のテスト）
-pnpm test:coverage               # カバレッジ付き。C0〜C2 のどれかが 100% を下回ると失敗する
+vp dev                           # http://localhost:5173（/api も同じオリジンで動く）
+vp check                         # 書式・lint・型チェック
+vp test run                      # Vitest（関数・API・画面のテスト）
+vp run test:coverage             # カバレッジ付き。C0〜C2 のどれかが 100% を下回ると失敗する
 ```
 
 テストのカバレッジは命令（C0）・分岐（C1）・条件（C2）の 100% を保っています。
 
-- C0・C1 は istanbul で測り、`vitest.config.ts` の閾値（100%）で確かめます。`&&` / `||` / `??` の各項が評価されたかも分岐として数えます
+- C0・C1 は istanbul で測り、`vite.config.ts` の `test.coverage` の閾値（100%）で確かめます。`&&` / `||` / `??` の各項が評価されたかも分岐として数えます
 - C2（各条件が真と偽の両方になったか）は istanbul だけでは分からないので、`scripts/check-condition-coverage.mjs` で各項の評価回数から求めて確かめます。値として使われるいちばん右の項（`a || 'fallback'` など）は、式が if・三項演算子の条件になっているときだけ対象にします
 - レポートは `coverage/index.html` に出ます
 
@@ -83,8 +84,8 @@ Cloudflare タブで Workers Builds（Git 連携した Worker のビルド）を
 プッシュ購読の保存先（KV）は初回デプロイ時に自動で作られるので、準備は不要です。
 
 ```bash
-pnpm wrangler login
-pnpm vapid                             # VAPID 鍵を生成（Public Key と Private Key(JWK) が出力される）
+vp exec wrangler login
+vp run vapid                           # VAPID 鍵を生成（Public Key と Private Key(JWK) が出力される）
 ```
 
 Cloudflare ダッシュボードの Worker の **設定 → 変数とシークレット** に追加します（`wrangler.jsonc` には書きません。`keep_vars: true` なのでデプロイしても消えません）。
@@ -103,7 +104,7 @@ Cloudflare ダッシュボードの Worker の **設定 → 変数とシーク�
 手元から:
 
 ```bash
-pnpm run deploy   # `pnpm deploy` は pnpm 組み込みのコマンドなので run を付ける
+vp run deploy
 ```
 
 Cloudflare ダッシュボードの Git 連携（Workers Builds）を使う場合は、ビルド構成を以下にします。

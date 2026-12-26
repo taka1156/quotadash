@@ -1,10 +1,10 @@
 import {
   CLOUDFLARE_DAILY_KEYS,
   CLOUDFLARE_MONTHLY_KEYS,
-} from '../../shared/types';
-import type { CloudflareUsage, SectionState } from './types';
+} from "../../shared/types";
+import type { CloudflareUsage, SectionState } from "./types";
 
-type Which = 'daily' | 'monthly';
+type Which = "daily" | "monthly";
 
 /**
  * パネルに渡す項目ごとの状態。
@@ -17,11 +17,11 @@ export const usageValues = (
   if (!usage) {
     return undefined;
   }
-  if (usage.status === 'ok') {
+  if (usage.status === "ok") {
     return usage.data[which];
   }
   const keys =
-    which === 'daily' ? CLOUDFLARE_DAILY_KEYS : CLOUDFLARE_MONTHLY_KEYS;
+    which === "daily" ? CLOUDFLARE_DAILY_KEYS : CLOUDFLARE_MONTHLY_KEYS;
   return Object.fromEntries(keys.map((k) => [k, usage]));
 };
 
@@ -39,7 +39,7 @@ export const usageErrorDetails = (
 ): UsageErrorDetails | null => {
   const failed = items.flatMap((item) => {
     const v = values?.[item.key];
-    return v?.status === 'forbidden' || v?.status === 'error'
+    return v?.status === "forbidden" || v?.status === "error"
       ? [{ item, v }]
       : [];
   });
@@ -48,13 +48,13 @@ export const usageErrorDetails = (
   }
   const permissions = [
     ...new Set(
-      failed.flatMap(({ v }) => (v.status === 'forbidden' ? v.permission : [])),
+      failed.flatMap(({ v }) => (v.status === "forbidden" ? v.permission : [])),
     ),
   ];
   const texts = new Set(failed.map(({ v }) => v.message));
   const lines =
     failed.length > 1 && texts.size === 1
-      ? [{ key: 'all', label: null, text: failed[0].v.message }]
+      ? [{ key: "all", label: null, text: failed[0].v.message }]
       : failed.map(({ item, v }) => ({
           key: item.key,
           label: item.label,

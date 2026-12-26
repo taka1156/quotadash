@@ -1,5 +1,5 @@
-import { GITHUB_PLANS, type GithubPlan } from './plans';
-import type { BillingUsageSummary } from './types';
+import { GITHUB_PLANS, type GithubPlan } from "./plans";
+import type { BillingUsageSummary } from "./types";
 
 const LINUX_USD_PER_MIN = 0.006;
 
@@ -20,7 +20,7 @@ export function actionsQuota(
 ): ActionsQuota | null;
 export function actionsQuota(
   summary: BillingUsageSummary | null,
-  plan: GithubPlan = 'free',
+  plan: GithubPlan = "free",
 ): ActionsQuota | null {
   if (!summary) {
     return null;
@@ -28,7 +28,7 @@ export function actionsQuota(
   // 実行時間（minutes）の金額だけを合計。公開リポジトリの無料分はサーバー側で除いてある
   const usedUsd = summary.usageItems
     .filter(
-      (i) => i.product.toLowerCase() === 'actions' && i.unitType === 'minutes',
+      (i) => i.product.toLowerCase() === "actions" && i.unitType === "minutes",
     )
     .reduce((sum, i) => sum + i.grossAmount, 0);
 

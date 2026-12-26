@@ -3,13 +3,13 @@ import type {
   CloudflareMonthlyKey,
   CloudflareUsage,
   SectionState,
-} from '../../shared/types';
-import type { Env } from '../env';
-import { CloudflareError } from './cloudflare';
-import { settle } from './section';
+} from "../../shared/types";
+import type { Env } from "../env";
+import { CloudflareError } from "./cloudflare";
+import { settle } from "./section";
 
 /** 足りないときに案内する権限名（ユーザー単位の Cloudflare API トークン） */
-export const ANALYTICS_PERMISSION = 'Account Analytics: Read';
+export const ANALYTICS_PERMISSION = "Account Analytics: Read";
 
 // ── 期間 ──
 
@@ -46,49 +46,49 @@ export const usagePeriods = (now: Date): UsagePeriods => {
 
 // https://developers.cloudflare.com/r2/pricing/
 const CLASS_A = new Set([
-  'ListBuckets',
-  'PutBucket',
-  'ListObjects',
-  'PutObject',
-  'CopyObject',
-  'CompleteMultipartUpload',
-  'CreateMultipartUpload',
-  'LifecycleStorageTierTransition',
-  'ListMultipartUploads',
-  'UploadPart',
-  'UploadPartCopy',
-  'ListParts',
-  'PutBucketEncryption',
-  'PutBucketCors',
-  'PutBucketLifecycleConfiguration',
+  "ListBuckets",
+  "PutBucket",
+  "ListObjects",
+  "PutObject",
+  "CopyObject",
+  "CompleteMultipartUpload",
+  "CreateMultipartUpload",
+  "LifecycleStorageTierTransition",
+  "ListMultipartUploads",
+  "UploadPart",
+  "UploadPartCopy",
+  "ListParts",
+  "PutBucketEncryption",
+  "PutBucketCors",
+  "PutBucketLifecycleConfiguration",
 ]);
 const CLASS_B = new Set([
-  'HeadBucket',
-  'HeadObject',
-  'GetObject',
-  'UsageSummary',
-  'GetBucketEncryption',
-  'GetBucketLocation',
-  'GetBucketCors',
-  'GetBucketLifecycleConfiguration',
+  "HeadBucket",
+  "HeadObject",
+  "GetObject",
+  "UsageSummary",
+  "GetBucketEncryption",
+  "GetBucketLocation",
+  "GetBucketCors",
+  "GetBucketLifecycleConfiguration",
 ]);
 
 /** R2 の操作が Class A / B / 無料（削除など）のどれか。一覧にない操作は名前から推定する */
-export const r2OperationClass = (actionType: string): 'A' | 'B' | 'free' => {
+export const r2OperationClass = (actionType: string): "A" | "B" | "free" => {
   if (CLASS_A.has(actionType)) {
-    return 'A';
+    return "A";
   }
   if (CLASS_B.has(actionType)) {
-    return 'B';
+    return "B";
   }
   if (/^(Delete|Abort)/.test(actionType)) {
-    return 'free';
+    return "free";
   }
   if (/^(Get|Head)/.test(actionType)) {
-    return 'B';
+    return "B";
   }
   // Put / List / Create / Copy / Upload / Complete など状態を変える操作
-  return 'A';
+  return "A";
 };
 
 // ── 集計 ──
@@ -96,7 +96,7 @@ export const r2OperationClass = (actionType: string): 'A' | 'B' | 'free' => {
 const GB = 1024 ** 3;
 
 const num = (v: unknown) =>
-  typeof v === 'number' && Number.isFinite(v) ? v : 0;
+  typeof v === "number" && Number.isFinite(v) ? v : 0;
 
 /** 行ごとの値を合計する（データセットは条件しだいで複数行に分かれて返る） */
 export const sumRows = <R>(
@@ -139,9 +139,9 @@ interface GqlError {
 
 /** 権限不足のエラーか（GraphQL は権限がなくても HTTP 200 で errors に入れて返すことがある） */
 export const isAuthzError = (e: GqlError) =>
-  /authz|unauthori[sz]ed|forbidden/i.test(e.extensions?.code ?? '') ||
+  /authz|unauthori[sz]ed|forbidden/i.test(e.extensions?.code ?? "") ||
   /not authori[sz]ed|unauthori[sz]ed|permission|forbidden|access denied/i.test(
-    e.message ?? '',
+    e.message ?? "",
   );
 
 /** 1つのクエリを投げて、accounts[0] の中身を返す */
@@ -153,12 +153,12 @@ export type Gql = (
 export const createGql =
   (env: Env): Gql =>
   async (query, variables) => {
-    const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
-      method: 'POST',
+    const res = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+      method: "POST",
       headers: {
         Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'codespacedash',
+        "Content-Type": "application/json",
+        "User-Agent": "codespacedash",
       },
       body: JSON.stringify({
         query,
@@ -181,20 +181,20 @@ export const parseGqlResponse = (
   if (status === 401 || status === 403 || errors.some(isAuthzError)) {
     throw new CloudflareError(
       403,
-      `Cloudflare GraphQL ${status}: ${errors[0]?.message ?? '権限がありません'}`,
+      `Cloudflare GraphQL ${status}: ${errors[0]?.message ?? "権限がありません"}`,
     );
   }
   if (status >= 400 || errors.length > 0) {
     throw new CloudflareError(
       502,
-      `Cloudflare GraphQL ${status}: ${errors[0]?.message ?? '応答が不正です'}`,
+      `Cloudflare GraphQL ${status}: ${errors[0]?.message ?? "応答が不正です"}`,
     );
   }
   const account = b?.data?.viewer?.accounts?.[0];
   if (!account) {
     throw new CloudflareError(
       403,
-      'Cloudflare GraphQL: アカウントが見つかりません（CLOUDFLARE_ACCOUNT_ID とトークンの対象アカウントを確認してください）',
+      "Cloudflare GraphQL: アカウントが見つかりません（CLOUDFLARE_ACCOUNT_ID とトークンの対象アカウントを確認してください）",
     );
   }
   return account;
@@ -304,10 +304,10 @@ export const fetchCloudflareUsage = async (
       rows.filter((r) => r.dimensions?.actionType === action),
       (r) => r.sum?.requests,
     );
-  const r2Count = (rows: Row[], cls: 'A' | 'B') =>
+  const r2Count = (rows: Row[], cls: "A" | "B") =>
     sumRows(
       rows.filter(
-        (r) => r2OperationClass(r.dimensions?.actionType ?? '') === cls,
+        (r) => r2OperationClass(r.dimensions?.actionType ?? "") === cls,
       ),
       (r) => r.sum?.requests,
     );
@@ -316,69 +316,69 @@ export const fetchCloudflareUsage = async (
 
   const daily: [CloudflareDailyKey, Promise<SectionState<number>>][] = [
     [
-      'workersRequests',
+      "workersRequests",
       item(async () =>
         sumRows(rowsOf(await gql(Q.workers, today)), (r) => r.sum?.requests),
       ),
     ],
     [
-      'workersAiNeurons',
+      "workersAiNeurons",
       item(async () =>
         sumRows(rowsOf(await gql(Q.ai, today)), (r) => r.sum?.totalNeurons),
       ),
     ],
-    ['d1RowsRead', item(async () => sumRows(await d1, (r) => r.sum?.rowsRead))],
+    ["d1RowsRead", item(async () => sumRows(await d1, (r) => r.sum?.rowsRead))],
     [
-      'd1RowsWritten',
+      "d1RowsWritten",
       item(async () => sumRows(await d1, (r) => r.sum?.rowsWritten)),
     ],
-    ['kvReads', item(async () => kvCount(await kv, 'read'))],
-    ['kvWrites', item(async () => kvCount(await kv, 'write'))],
-    ['kvDeletes', item(async () => kvCount(await kv, 'delete'))],
-    ['kvLists', item(async () => kvCount(await kv, 'list'))],
+    ["kvReads", item(async () => kvCount(await kv, "read"))],
+    ["kvWrites", item(async () => kvCount(await kv, "write"))],
+    ["kvDeletes", item(async () => kvCount(await kv, "delete"))],
+    ["kvLists", item(async () => kvCount(await kv, "list"))],
   ];
 
   const monthly: [CloudflareMonthlyKey, Promise<SectionState<number>>][] = [
     [
-      'r2StorageGb',
+      "r2StorageGb",
       item(async () => {
         const rows = rowsOf(await gql(Q.r2Storage, recent));
         const bytes = latestPerKey(
           rows,
-          (r) => r.dimensions?.bucketName ?? '',
-          (r) => r.dimensions?.datetime ?? '',
+          (r) => r.dimensions?.bucketName ?? "",
+          (r) => r.dimensions?.datetime ?? "",
           (r) => num(r.max?.payloadSize) + num(r.max?.metadataSize),
         );
         return bytes / GB;
       }),
     ],
-    ['r2ClassA', item(async () => r2Count(await r2Ops, 'A'))],
-    ['r2ClassB', item(async () => r2Count(await r2Ops, 'B'))],
+    ["r2ClassA", item(async () => r2Count(await r2Ops, "A"))],
+    ["r2ClassB", item(async () => r2Count(await r2Ops, "B"))],
     [
-      'd1StorageGb',
+      "d1StorageGb",
       item(async () => {
         const rows = rowsOf(
           await gql(Q.d1Storage, { from: p.yesterday, to: p.today }),
         );
         const bytes = latestPerKey(
           rows,
-          (r) => r.dimensions?.databaseId ?? '',
-          (r) => r.dimensions?.date ?? '',
+          (r) => r.dimensions?.databaseId ?? "",
+          (r) => r.dimensions?.date ?? "",
           (r) => r.max?.databaseSizeBytes,
         );
         return bytes / GB;
       }),
     ],
     [
-      'kvStorageGb',
+      "kvStorageGb",
       item(async () => {
         const rows = rowsOf(
           await gql(Q.kvStorage, { from: p.yesterday, to: p.today }),
         );
         const bytes = latestPerKey(
           rows,
-          (r) => r.dimensions?.namespaceId ?? '',
-          (r) => r.dimensions?.date ?? '',
+          (r) => r.dimensions?.namespaceId ?? "",
+          (r) => r.dimensions?.date ?? "",
           (r) => r.max?.byteCount,
         );
         return bytes / GB;

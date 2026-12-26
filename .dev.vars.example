@@ -5,7 +5,7 @@ GITHUB_TOKEN=github_pat_xxxxxxxxxxxx
 # CLOUDFLARE_API_TOKEN=xxxxxxxxxxxx
 # CLOUDFLARE_ACCOUNT_ID=xxxxxxxxxxxx
 
-# プッシュ通知を試す場合のみ（pnpm vapid で生成）
+# プッシュ通知を試す場合のみ（vp run vapid で生成）
 # VAPID_PUBLIC_KEY=
 # VAPID_PRIVATE_JWK={"kty":"EC",...}
 # VAPID_SUBJECT=mailto:you@example.com

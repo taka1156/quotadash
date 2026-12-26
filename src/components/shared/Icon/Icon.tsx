@@ -1,4 +1,4 @@
-import { icon } from './style.css';
+import { icon } from "./style.css";
 
 /**
  * ヘッダー用のモノクロ線アイコン。

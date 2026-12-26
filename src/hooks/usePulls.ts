@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/api';
-import { IS_STATIC_PREVIEW } from '@/lib/preview';
-import type { PullsResponse, RepoCandidatesResponse } from '@/lib/types';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
+import { IS_STATIC_PREVIEW } from "@/lib/preview";
+import type { PullsResponse, RepoCandidatesResponse } from "@/lib/types";
 
 const REFRESH_MS = 60_000;
 
@@ -9,7 +9,7 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** お気に入りリポジトリのオープンな PR。お気に入りが変わったら取り直す */
 export const usePulls = (repos: readonly string[]) => {
-  const key = repos.join(',');
+  const key = repos.join(",");
   const [data, setData] = useState<PullsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export const usePulls = (repos: readonly string[]) => {
       return;
     }
     const id = ++latest.current;
-    if (key === '') {
+    if (key === "") {
       setData(null);
       setError(null);
       setLoading(false);
@@ -48,24 +48,24 @@ export const usePulls = (repos: readonly string[]) => {
   }, [key]);
 
   useEffect(() => {
-    fetchPulls();
+    void fetchPulls();
   }, [fetchPulls]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       if (!document.hidden) {
-        fetchPulls();
+        void fetchPulls();
       }
     }, REFRESH_MS);
     const onVisible = () => {
       if (!document.hidden) {
-        fetchPulls();
+        void fetchPulls();
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [fetchPulls]);
 
@@ -74,10 +74,10 @@ export const usePulls = (repos: readonly string[]) => {
 
 /** 静的プレビューで出す登録の候補 */
 export const PREVIEW_CANDIDATES = [
-  'example/web-app',
-  'example/api-server',
-  'example/docs-site',
-  'example/infra',
+  "example/web-app",
+  "example/api-server",
+  "example/docs-site",
+  "example/infra",
 ];
 
 /** お気に入りに登録するときの候補。初めて必要になったときに1回だけ取る */
@@ -94,15 +94,15 @@ export const useRepoCandidates = (enabled: boolean) => {
     }
     started.current = true;
     api
-      .get<RepoCandidatesResponse>('/repos')
+      .get<RepoCandidatesResponse>("/repos")
       .then((res) => {
-        if (res.repos.status === 'ok') {
+        if (res.repos.status === "ok") {
           setRepos(res.repos.data);
         } else {
           setError(
-            res.repos.status === 'forbidden'
+            res.repos.status === "forbidden"
               ? `権限不足（${res.repos.permission}）`
-              : '取得できませんでした',
+              : "取得できませんでした",
           );
         }
       })

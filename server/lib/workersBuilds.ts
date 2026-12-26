@@ -1,5 +1,5 @@
 // Workers Builds の集計（API を呼ばない純粋な関数だけ。テストしやすいよう cloudflare.ts から分けている）
-import type { WorkerBuild, WorkersPlan } from '../../shared/types';
+import type { WorkerBuild, WorkersPlan } from "../../shared/types";
 
 export interface Period {
   start: string;
@@ -24,30 +24,30 @@ export const detectPlan = (
   }
   return limits.build_minutes_refresh_on != null ||
     limits.has_reached_build_minutes_limit != null
-    ? 'free'
-    : 'paid';
+    ? "free"
+    : "paid";
 };
 
 /** タイムゾーンでの「今の年月日時分秒」を UTC として読んだ値と、実際の時刻との差（ミリ秒） */
 const tzOffsetMs = (date: Date, timeZone: string) => {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
   }).formatToParts(date);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const asUtc = Date.UTC(
-    get('year'),
-    get('month') - 1,
-    get('day'),
-    get('hour'),
-    get('minute'),
-    get('second'),
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
   );
   return asUtc - Math.floor(date.getTime() / 1000) * 1000;
 };
@@ -97,7 +97,7 @@ export const billingPeriod = (
 
 /** 1回のビルドの分数（端数は切り上げ。待機中は数えない） */
 export const buildMinutes = (b: WorkerBuild, now: Date = new Date()) => {
-  if (b.status === 'queued') {
+  if (b.status === "queued") {
     return 0;
   }
   const start = new Date(b.startedAt ?? b.createdAt).getTime();

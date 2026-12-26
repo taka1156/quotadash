@@ -1,20 +1,20 @@
-import { buildPushHTTPRequest } from '@pushforge/builder';
-import type { PushPayload, PushSubscriptionBody } from '../../shared/types';
-import type { Env } from '../env';
+import { buildPushHTTPRequest } from "@pushforge/builder";
+import type { PushPayload, PushSubscriptionBody } from "../../shared/types";
+import type { Env } from "../env";
 
-const SUB_PREFIX = 'sub:';
+const SUB_PREFIX = "sub:";
 
 export const pushEnabled = (env: Env) =>
   Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_JWK && env.VAPID_SUBJECT);
 
 const sha256 = async (s: string) => {
   const buf = await crypto.subtle.digest(
-    'SHA-256',
+    "SHA-256",
     new TextEncoder().encode(s),
   );
   return [...new Uint8Array(buf)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 };
 
 const keyFor = async (endpoint: string) =>
@@ -28,17 +28,17 @@ export const parseSubscription = (body: unknown): PushSubscriptionBody => {
   const auth = b?.keys?.auth;
   const b64url = /^[A-Za-z0-9_-]+={0,2}$/;
   if (
-    typeof endpoint !== 'string' ||
+    typeof endpoint !== "string" ||
     endpoint.length > 2048 ||
-    !endpoint.startsWith('https://') ||
-    typeof p256dh !== 'string' ||
+    !endpoint.startsWith("https://") ||
+    typeof p256dh !== "string" ||
     p256dh.length > 256 ||
     !b64url.test(p256dh) ||
-    typeof auth !== 'string' ||
+    typeof auth !== "string" ||
     auth.length > 64 ||
     !b64url.test(auth)
   ) {
-    throw new Error('購読情報が不正です');
+    throw new Error("購読情報が不正です");
   }
   return { endpoint, keys: { p256dh, auth } };
 };
@@ -57,7 +57,7 @@ const listSubscriptions = async (env: Env) => {
   do {
     const page = await env.KV.list({ prefix: SUB_PREFIX, cursor });
     for (const k of page.keys) {
-      const sub = await env.KV.get<PushSubscriptionBody>(k.name, 'json');
+      const sub = await env.KV.get<PushSubscriptionBody>(k.name, "json");
       if (sub) {
         subs.push({ key: k.name, sub });
       }
@@ -86,11 +86,11 @@ export const sendToAll = async (env: Env, payload: PushPayload) => {
           message: {
             payload: { ...payload },
             adminContact: env.VAPID_SUBJECT as string,
-            options: { ttl: 60 * 60, urgency: 'high', topic: payload.tag },
+            options: { ttl: 60 * 60, urgency: "high", topic: payload.tag },
           },
         });
         const res = await fetch(req.endpoint, {
-          method: 'POST',
+          method: "POST",
           headers: req.headers,
           body: req.body,
         });
@@ -101,11 +101,11 @@ export const sendToAll = async (env: Env, payload: PushPayload) => {
           removed++;
         } else {
           failed++;
-          console.warn('push failed', res.status, await res.text());
+          console.warn("push failed", res.status, await res.text());
         }
       } catch (e) {
         failed++;
-        console.warn('push error', e);
+        console.warn("push error", e);
       }
     }),
   );

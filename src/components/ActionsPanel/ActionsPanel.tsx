@@ -8,19 +8,19 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { actionsQuota } from '@/lib/actionsQuota';
-import { GITHUB_PLANS, type GithubPlan } from '@/lib/plans';
-import { statusText } from '@/lib/sectionStatus';
+} from "recharts";
+import { actionsQuota } from "@/lib/actionsQuota";
+import { GITHUB_PLANS, type GithubPlan } from "@/lib/plans";
+import { statusText } from "@/lib/sectionStatus";
 import type {
   BillingUsageSummary,
   SectionState,
   WorkflowRun,
-} from '@/lib/types';
-import { BasePanel } from '../shared/BasePanel/BasePanel';
-import { QuotaBar } from '../shared/QuotaBar/QuotaBar';
-import { StatusNote } from '../shared/StatusNote/StatusNote';
-import { RunHistory } from './RunHistory';
+} from "@/lib/types";
+import { BasePanel } from "../shared/BasePanel/BasePanel";
+import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
+import { StatusNote } from "../shared/StatusNote/StatusNote";
+import { RunHistory } from "./RunHistory";
 import {
   accentCyan,
   accentGreen,
@@ -39,7 +39,7 @@ import {
   radialUnit,
   radialValue,
   radialWrap,
-} from './style.css';
+} from "./style.css";
 
 interface Props {
   billing: SectionState<BillingUsageSummary>;
@@ -48,34 +48,34 @@ interface Props {
 }
 
 const SKU_LABEL: Record<string, string> = {
-  actions_linux: 'Linux',
-  actions_macos: 'macOS',
-  actions_windows: 'Windows',
-  'Actions Linux': 'Linux',
-  'Actions macOS': 'macOS',
-  'Actions Windows': 'Windows',
+  actions_linux: "Linux",
+  actions_macos: "macOS",
+  actions_windows: "Windows",
+  "Actions Linux": "Linux",
+  "Actions macOS": "macOS",
+  "Actions Windows": "Windows",
 };
 
 const SKU_COLOR: Record<string, string> = {
-  actions_linux: '#f97316',
-  actions_macos: '#a78bfa',
-  actions_windows: '#38bdf8',
-  'Actions Linux': '#f97316',
-  'Actions macOS': '#a78bfa',
-  'Actions Windows': '#38bdf8',
+  actions_linux: "#f97316",
+  actions_macos: "#a78bfa",
+  actions_windows: "#38bdf8",
+  "Actions Linux": "#f97316",
+  "Actions macOS": "#a78bfa",
+  "Actions Windows": "#38bdf8",
 };
 
 export const ActionsPanel = ({ billing, runs, plan }: Props) => {
-  const summary = billing.status === 'ok' ? billing.data : null;
+  const summary = billing.status === "ok" ? billing.data : null;
   // usageItems から Actions だけ抽出
   const actionItems =
-    summary?.usageItems.filter((i) => i.product.toLowerCase() === 'actions') ??
+    summary?.usageItems.filter((i) => i.product.toLowerCase() === "actions") ??
     [];
 
   const hasUsage = Boolean(summary) && actionItems.length > 0;
 
   // 分単位の合計（unitType === "minutes"）
-  const minuteItems = actionItems.filter((i) => i.unitType === 'minutes');
+  const minuteItems = actionItems.filter((i) => i.unitType === "minutes");
   const totalMinutes = minuteItems.reduce((s, i) => s + i.grossQuantity, 0);
   const totalNet = minuteItems.reduce((s, i) => s + i.netAmount, 0);
 
@@ -84,7 +84,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
     name: SKU_LABEL[i.sku] ?? i.sku,
     minutes: i.grossQuantity,
     cost: i.netAmount,
-    color: SKU_COLOR[i.sku] ?? '#64748b',
+    color: SKU_COLOR[i.sku] ?? "#64748b",
   }));
 
   // 合計コストでゲージ（$5 = 62.5 minutes ≈ 基準）
@@ -93,7 +93,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
       ? Math.min((totalNet / 5) * 100, 100)
       : Math.min((totalMinutes / GITHUB_PLANS[plan].actionsMinutes) * 100, 100);
   const gaugeFill =
-    gaugeVal > 80 ? '#ef4444' : gaugeVal > 50 ? '#f97316' : '#22d3ee';
+    gaugeVal > 80 ? "#ef4444" : gaugeVal > 50 ? "#f97316" : "#22d3ee";
 
   return (
     <BasePanel
@@ -101,13 +101,13 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
       icon="ϟ"
       subTitle={
         summary
-          ? `${summary.timePeriod.year}年${summary.timePeriod.month ?? ''}月の実行時間`
+          ? `${summary.timePeriod.year}年${summary.timePeriod.month ?? ""}月の実行時間`
           : undefined
       }
       badgeText={hasUsage ? `${totalMinutes.toLocaleString()} 分` : undefined}
     >
       <div className={quotaWrap}>
-        {billing.status === 'ok' ? (
+        {billing.status === "ok" ? (
           <QuotaBar
             label={`${GITHUB_PLANS[plan].label} の無料枠（Linux換算）`}
             used={actionsQuota(billing.data, plan).usedMinutes}
@@ -141,7 +141,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
                   <RadialBar
                     dataKey="value"
                     cornerRadius={6}
-                    background={{ fill: 'rgba(255,255,255,0.04)' }}
+                    background={{ fill: "rgba(255,255,255,0.04)" }}
                   />
                 </RadialBarChart>
               </ResponsiveContainer>
@@ -166,7 +166,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
                 <span
                   className={`${bstatVal} ${totalNet > 0 ? accentOrange : accentGreen}`}
                 >
-                  {totalNet > 0 ? `$${totalNet.toFixed(4)}` : '無料枠内'}
+                  {totalNet > 0 ? `$${totalNet.toFixed(4)}` : "無料枠内"}
                 </span>
               </div>
               {minuteItems.map((i) => (
@@ -176,7 +176,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
                   </span>
                   <span
                     className={bstatVal}
-                    style={{ color: SKU_COLOR[i.sku] ?? '#94a3b8' }}
+                    style={{ color: SKU_COLOR[i.sku] ?? "#94a3b8" }}
                   >
                     {i.grossQuantity.toLocaleString()} 分
                   </span>
@@ -196,23 +196,23 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
                 >
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11, fill: '#7d8590' }}
+                    tick={{ fontSize: 11, fill: "#7d8590" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 10, fill: '#7d8590' }}
+                    tick={{ fontSize: 10, fill: "#7d8590" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      background: '#0f1117',
-                      border: '1px solid rgba(255,255,255,0.1)',
+                      background: "#0f1117",
+                      border: "1px solid rgba(255,255,255,0.1)",
                       borderRadius: 8,
                     }}
-                    itemStyle={{ color: '#f1f5f9' }}
-                    formatter={(v) => [`${Number(v).toLocaleString()} 分`, '']}
+                    itemStyle={{ color: "#f1f5f9" }}
+                    formatter={(v) => [`${Number(v).toLocaleString()} 分`, ""]}
                   />
                   <Bar dataKey="minutes" radius={[4, 4, 0, 0]}>
                     {barData.map((d) => (
@@ -224,7 +224,7 @@ export const ActionsPanel = ({ billing, runs, plan }: Props) => {
             </div>
           )}
         </>
-      ) : billing.status !== 'ok' ? (
+      ) : billing.status !== "ok" ? (
         <StatusNote state={billing} what="実行時間" />
       ) : (
         <div className={emptyState}>今月の実行時間はまだありません</div>

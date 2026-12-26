@@ -1,5 +1,5 @@
-import clsx from 'clsx';
-import { fmtNum } from '@/lib/format';
+import clsx from "clsx";
+import { fmtNum } from "@/lib/format";
 import {
   quotaFill,
   quotaHead,
@@ -10,7 +10,7 @@ import {
   quotaTrackEmpty,
   quotaUnavailable,
   quotaValue,
-} from './style.css';
+} from "./style.css";
 
 type Props = {
   label: string;

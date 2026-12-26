@@ -1,8 +1,6 @@
 services:
-    app:
-      build: .
-      tty: true
-      volumes:
-        - ../:/workspace
-      ports:
-        - "3000:3000"
+  app:
+    build: .
+    tty: true
+    volumes:
+      - ../:/workspace

@@ -1,12 +1,12 @@
-import type { Settings } from '@/hooks/useSettings';
+import type { Settings } from "@/hooks/useSettings";
 import {
   type CopilotPlan,
   type GithubPlan,
   githubPlanFromApi,
   type WorkersPlan,
-} from './plans';
-import { asset, IS_STATIC_PREVIEW } from './preview';
-import { STATUS_PAGE, watchedComponents } from './serviceStatus';
+} from "./plans";
+import { asset, IS_STATIC_PREVIEW } from "./preview";
+import { STATUS_PAGE, watchedComponents } from "./serviceStatus";
 import {
   type BillingUsageItem,
   type CloudflareUsage,
@@ -23,7 +23,7 @@ import {
   type WorkerBuild,
   type WorkersBuildsSummary,
   type WorkflowRun,
-} from './types';
+} from "./types";
 
 export interface ResolvedPlans {
   github: GithubPlan;
@@ -38,24 +38,24 @@ export const resolvePlans = (
   data: DashboardResponse | null,
 ): ResolvedPlans => {
   const d = settings.debug.enabled ? settings.debug : null;
-  const detected = okData(data?.cloudflare.builds)?.detectedPlan ?? 'free';
+  const detected = okData(data?.cloudflare.builds)?.detectedPlan ?? "free";
   return {
     github:
       d?.githubPlan ||
-      (settings.githubPlan === 'auto'
+      (settings.githubPlan === "auto"
         ? githubPlanFromApi(data?.user.plan)
         : settings.githubPlan),
     githubDetected: githubPlanFromApi(data?.user.plan),
     copilot: d?.copilotPlan || settings.copilotPlan,
     workers:
       d?.workersPlan ||
-      (settings.workersPlan === 'auto' ? detected : settings.workersPlan),
+      (settings.workersPlan === "auto" ? detected : settings.workersPlan),
     workersDetected: detected,
   };
 };
 
 const num = (v: string) => {
-  if (v.trim() === '') {
+  if (v.trim() === "") {
     return null;
   }
   const n = Number(v);
@@ -63,9 +63,9 @@ const num = (v: string) => {
 };
 
 const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
-  product: '',
-  sku: '',
-  unitType: '',
+  product: "",
+  sku: "",
+  unitType: "",
   pricePerUnit: 0,
   grossQuantity: 0,
   grossAmount: 0,
@@ -94,25 +94,25 @@ const machine = (cores: number) => ({
 const mockCodespaces = (): Codespace[] =>
   [
     {
-      name: 'web-app-x7k2',
-      repo: 'example/web-app',
-      state: 'Available',
+      name: "web-app-x7k2",
+      repo: "example/web-app",
+      state: "Available",
       used: 95,
       cores: 4,
       dirty: true,
     },
     {
-      name: 'api-server-p9q1',
-      repo: 'example/api-server',
-      state: 'Available',
+      name: "api-server-p9q1",
+      repo: "example/api-server",
+      state: "Available",
       used: 8,
       cores: 2,
       dirty: false,
     },
     {
-      name: 'docs-site-m3n8',
-      repo: 'example/docs-site',
-      state: 'Shutdown',
+      name: "docs-site-m3n8",
+      repo: "example/docs-site",
+      state: "Shutdown",
       used: 60 * 26,
       cores: 2,
       dirty: false,
@@ -120,46 +120,46 @@ const mockCodespaces = (): Codespace[] =>
   ].map((c, i) => ({
     id: i + 1,
     name: c.name,
-    display_name: c.name.replace(/-[a-z0-9]{4}$/, ''),
+    display_name: c.name.replace(/-[a-z0-9]{4}$/, ""),
     state: c.state,
     machine: machine(c.cores),
-    repository: { full_name: c.repo, html_url: 'https://github.com' },
+    repository: { full_name: c.repo, html_url: "https://github.com" },
     created_at: ago(60 * 24 * 5),
     last_used_at: ago(c.used),
-    location: 'SouthEastAsia',
+    location: "SouthEastAsia",
     retention_expires_at: null,
     idle_timeout_minutes: 30,
-    web_url: 'https://github.com/codespaces',
+    web_url: "https://github.com/codespaces",
     has_unpushed_changes: c.dirty,
   }));
 
 const mockRuns = (): WorkflowRun[] =>
   (
     [
-      ['example/web-app', 'CI', 'feat: add settings', 'in_progress', null, 3],
-      ['example/web-app', 'CI', 'fix: typo', 'completed', 'success', 40],
+      ["example/web-app", "CI", "feat: add settings", "in_progress", null, 3],
+      ["example/web-app", "CI", "fix: typo", "completed", "success", 40],
       [
-        'example/api-server',
-        'Deploy',
-        'release v1.4.0',
-        'completed',
-        'success',
+        "example/api-server",
+        "Deploy",
+        "release v1.4.0",
+        "completed",
+        "success",
         180,
       ],
       [
-        'example/api-server',
-        'CI',
-        'chore: bump deps',
-        'completed',
-        'failure',
+        "example/api-server",
+        "CI",
+        "chore: bump deps",
+        "completed",
+        "failure",
         300,
       ],
       [
-        'example/docs-site',
-        'Pages',
-        'docs: update',
-        'completed',
-        'cancelled',
+        "example/docs-site",
+        "Pages",
+        "docs: update",
+        "completed",
+        "cancelled",
         900,
       ],
     ] as const
@@ -167,45 +167,45 @@ const mockRuns = (): WorkflowRun[] =>
     id: 1000 + i,
     repo,
     // 切り替えタブの確認用に api-server だけ private にする
-    private: repo === 'example/api-server',
+    private: repo === "example/api-server",
     workflowName: wf,
     title,
-    branch: 'main',
-    event: 'push',
+    branch: "main",
+    event: "push",
     status,
     conclusion,
     runNumber: 120 - i,
     createdAt: ago(min),
     startedAt: ago(min),
     updatedAt: ago(Math.max(0, min - 2)),
-    htmlUrl: 'https://github.com',
+    htmlUrl: "https://github.com",
   }));
 
-const MOCK_ACCOUNT = '0123456789abcdef';
+const MOCK_ACCOUNT = "0123456789abcdef";
 
 const mockBuilds = (): WorkerBuild[] =>
   (
     [
-      ['codespacedash', 'running', null, 'feat: Workers Builds タブ', 2, 0],
-      ['codespacedash', 'stopped', 'success', 'fix: 通知の文言', 45, 2],
-      ['blog', 'stopped', 'fail', 'chore: bump astro', 130, 3],
-      ['api-gateway', 'stopped', 'success', 'release v2.1.0', 60 * 7, 1],
-      ['blog', 'stopped', 'cancelled', 'docs: typo', 60 * 26, 1],
-      ['api-gateway', 'stopped', 'success', 'feat: rate limit', 60 * 50, 2],
+      ["codespacedash", "running", null, "feat: Workers Builds タブ", 2, 0],
+      ["codespacedash", "stopped", "success", "fix: 通知の文言", 45, 2],
+      ["blog", "stopped", "fail", "chore: bump astro", 130, 3],
+      ["api-gateway", "stopped", "success", "release v2.1.0", 60 * 7, 1],
+      ["blog", "stopped", "cancelled", "docs: typo", 60 * 26, 1],
+      ["api-gateway", "stopped", "success", "feat: rate limit", 60 * 50, 2],
     ] as const
   ).map(([worker, status, outcome, msg, minAgo, dur], i) => ({
     id: `00000000-0000-4000-8000-00000000000${i}`,
     worker,
     status,
     outcome,
-    branch: i === 4 ? 'docs/typo' : 'main',
+    branch: i === 4 ? "docs/typo" : "main",
     commitHash: `${(0xabc1234 + i * 977).toString(16)}0000000`,
     commitMessage: msg,
-    source: i === 4 ? 'pull_request' : 'push',
+    source: i === 4 ? "pull_request" : "push",
     repo: `example/${worker}`,
     createdAt: ago(minAgo),
     startedAt: ago(minAgo),
-    stoppedAt: status === 'stopped' ? ago(minAgo - dur) : null,
+    stoppedAt: status === "stopped" ? ago(minAgo - dur) : null,
     dashboardUrl: `https://dash.cloudflare.com/${MOCK_ACCOUNT}/workers`,
   }));
 
@@ -219,12 +219,12 @@ const mockWorkers = (minutes: number): WorkersBuildsSummary => {
       start: new Date(d.getFullYear(), d.getMonth(), 1).toISOString(),
       end: new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString(),
     },
-    detectedPlan: 'free',
+    detectedPlan: "free",
     limitReached: false,
   };
 };
 
-const ok = <T>(data: T) => ({ status: 'ok' as const, data });
+const ok = <T>(data: T) => ({ status: "ok" as const, data });
 
 const mockUsage = (): CloudflareUsage => {
   const d = new Date();
@@ -259,11 +259,11 @@ const DAY_MS = 24 * 60 * 60_000;
 
 const mockBase = (): DashboardResponse => ({
   user: {
-    login: 'preview-user',
-    name: 'Preview',
-    avatar_url: asset('icons/icon-192.png'),
-    html_url: 'https://github.com',
-    plan: 'free',
+    login: "preview-user",
+    name: "Preview",
+    avatar_url: asset("icons/icon-192.png"),
+    html_url: "https://github.com",
+    plan: "free",
   },
   github: {
     codespaces: ok(mockCodespaces()),
@@ -286,19 +286,19 @@ const mockBase = (): DashboardResponse => ({
 
 /** デバッグの「取得状態を上書き」で出す、取れなかった状態 */
 const fakeState = (
-  state: Exclude<Settings['debug']['sectionState'], ''>,
+  state: Exclude<Settings["debug"]["sectionState"], "">,
   setting: string,
   permission: string,
 ): SectionState<never> =>
-  state === 'unconfigured'
-    ? { status: 'unconfigured', setting }
-    : state === 'forbidden'
+  state === "unconfigured"
+    ? { status: "unconfigured", setting }
+    : state === "forbidden"
       ? {
-          status: 'forbidden',
+          status: "forbidden",
           permission,
-          message: 'API 403: Resource not accessible（デバッグの疑似エラー）',
+          message: "API 403: Resource not accessible（デバッグの疑似エラー）",
         }
-      : { status: 'error', message: 'API 500（デバッグの疑似エラー）' };
+      : { status: "error", message: "API 500（デバッグの疑似エラー）" };
 
 const LINUX_USD_PER_MIN = 0.006;
 
@@ -338,8 +338,8 @@ export const applyDebug = (
         ],
       }));
     out.serviceStatus = {
-      github: fakeIssues('github'),
-      cloudflare: fakeIssues('cloudflare'),
+      github: fakeIssues("github"),
+      cloudflare: fakeIssues("cloudflare"),
     };
   }
 
@@ -358,9 +358,9 @@ export const applyDebug = (
           (i) => !(/codespaces/i.test(i.product) && !isCsStorage(i)),
         ),
         item({
-          product: 'codespaces',
-          sku: 'codespaces_compute_d2',
-          unitType: 'hours',
+          product: "codespaces",
+          sku: "codespaces_compute_d2",
+          unitType: "hours",
           grossQuantity: csHours,
         }),
       ];
@@ -376,9 +376,9 @@ export const applyDebug = (
           (i) => !(/codespaces/i.test(i.product) && isCsStorage(i)),
         ),
         item({
-          product: 'codespaces',
-          sku: 'codespaces_storage',
-          unitType: 'GigabyteHours',
+          product: "codespaces",
+          sku: "codespaces_storage",
+          unitType: "GigabyteHours",
           grossQuantity: csStorage * hours,
         }),
       ];
@@ -388,13 +388,13 @@ export const applyDebug = (
         ...items.filter(
           (i) =>
             !(
-              i.product.toLowerCase() === 'actions' && i.unitType === 'minutes'
+              i.product.toLowerCase() === "actions" && i.unitType === "minutes"
             ),
         ),
         item({
-          product: 'actions',
-          sku: 'Actions Linux',
-          unitType: 'minutes',
+          product: "actions",
+          sku: "Actions Linux",
+          unitType: "minutes",
           pricePerUnit: LINUX_USD_PER_MIN,
           grossQuantity: actMin,
           grossAmount: actMin * LINUX_USD_PER_MIN,
@@ -419,21 +419,21 @@ export const applyDebug = (
       usageItems: [
         {
           ...item({
-            product: 'copilot',
-            unitType: 'ai-credits',
+            product: "copilot",
+            unitType: "ai-credits",
             grossQuantity: Math.round(cpUsd * 70),
             grossAmount: cpUsd * 0.7,
           }),
-          model: 'claude-sonnet-5-5',
+          model: "claude-sonnet-5-5",
         },
         {
           ...item({
-            product: 'copilot',
-            unitType: 'ai-credits',
+            product: "copilot",
+            unitType: "ai-credits",
             grossQuantity: Math.round(cpUsd * 30),
             grossAmount: cpUsd * 0.3,
           }),
-          model: 'gpt-5',
+          model: "gpt-5",
         },
       ],
     };
@@ -452,19 +452,19 @@ export const applyDebug = (
     const fake = (setting: string, permission: string) =>
       fakeState(state, setting, permission);
     out.github = {
-      codespaces: fake('GITHUB_TOKEN', 'Codespaces: Read'),
-      billing: fake('GITHUB_TOKEN', 'Plan: Read'),
-      runs: fake('GITHUB_TOKEN', 'Actions: Read'),
-      copilot: fake('GITHUB_TOKEN', 'Plan: Read'),
+      codespaces: fake("GITHUB_TOKEN", "Codespaces: Read"),
+      billing: fake("GITHUB_TOKEN", "Plan: Read"),
+      runs: fake("GITHUB_TOKEN", "Actions: Read"),
+      copilot: fake("GITHUB_TOKEN", "Plan: Read"),
     };
-    const cf = 'CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID';
+    const cf = "CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID";
     out.cloudflare = {
-      builds: fake(cf, 'Workers Builds Configuration: Read'),
-      usage: fake(cf, 'Account Analytics: Read'),
+      builds: fake(cf, "Workers Builds Configuration: Read"),
+      usage: fake(cf, "Account Analytics: Read"),
     };
     out.tokens = {
-      github: fake('GITHUB_TOKEN', 'トークンの再発行'),
-      cloudflare: fake(cf, 'トークンの再発行'),
+      github: fake("GITHUB_TOKEN", "トークンの再発行"),
+      cloudflare: fake(cf, "トークンの再発行"),
     };
   }
 
@@ -474,10 +474,10 @@ export const applyDebug = (
 // ── PR タブ ──
 
 const MOCK_PULL_TITLES = [
-  ['feat: 設定画面を追加', 'review_required', false],
-  ['fix: 通知が二重に届く', 'approved', false],
-  ['wip: 新しいグラフ', null, true],
-  ['chore(deps): update dependency vite', 'changes_requested', false],
+  ["feat: 設定画面を追加", "review_required", false],
+  ["fix: 通知が二重に届く", "approved", false],
+  ["wip: 新しいグラフ", null, true],
+  ["chore(deps): update dependency vite", "changes_requested", false],
 ] as const;
 
 /** リポジトリ名から決まる疑似 PR（名前ごとに件数を変えて、0件の見た目も出す） */
@@ -492,7 +492,7 @@ const mockRepoPulls = (repo: string, index: number): RepoPulls => {
       title,
       url: `${url}/pull/${40 - i * 3}`,
       draft,
-      author: i === 2 ? 'renovate[bot]' : 'preview-user',
+      author: i === 2 ? "renovate[bot]" : "preview-user",
       branch: `topic-${i + 1}`,
       createdAt: ago(60 * 24 * (i + 1)),
       updatedAt: ago(25 + i * 180),
@@ -534,8 +534,8 @@ export const applyPullsDebug = (
     ...base,
     pulls: fakeState(
       d.sectionState,
-      'GITHUB_TOKEN',
-      'Pull requests: Read（Repository permissions）',
+      "GITHUB_TOKEN",
+      "Pull requests: Read（Repository permissions）",
     ),
   };
 };
