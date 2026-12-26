@@ -103,9 +103,9 @@ export const sendToAll = async (env: Env, payload: PushPayload) => {
           failed++;
           console.warn("push failed", res.status, await res.text());
         }
-      } catch (e) {
+      } catch (error) {
         failed++;
-        console.warn("push error", e);
+        console.warn("push error", error);
       }
     }),
   );

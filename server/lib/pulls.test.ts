@@ -74,8 +74,8 @@ describe("parseRepoList", () => {
     const e = (() => {
       try {
         parseRepoList("me/app,bad name");
-      } catch (e) {
-        return e;
+      } catch (error) {
+        return error;
       }
     })();
     expect(e).toBeInstanceOf(GithubError);

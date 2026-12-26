@@ -14,14 +14,14 @@ export const settle = async <T>(
 ): Promise<SectionState<T>> => {
   try {
     return { status: "ok", data: await fetcher() };
-  } catch (e) {
+  } catch (error) {
     if (
-      (e instanceof GithubError || e instanceof CloudflareError) &&
-      (e.status === 401 || e.status === 403)
+      (error instanceof GithubError || error instanceof CloudflareError) &&
+      (error.status === 401 || error.status === 403)
     ) {
-      return { status: "forbidden", permission, message: messageOf(e) };
+      return { status: "forbidden", permission, message: messageOf(error) };
     }
-    return { status: "error", message: messageOf(e) };
+    return { status: "error", message: messageOf(error) };
   }
 };
 

@@ -20,11 +20,11 @@ const fetchDashboard = async (): Promise<DashboardResponse> => {
     api.get<DashboardApiResponse>("/dashboard"),
     api
       .get<WorkersBuildsResponse>("/workers-builds")
-      .catch((e): WorkersBuildsResponse => {
-        if (e instanceof SessionExpiredError) {
-          throw e;
+      .catch((error): WorkersBuildsResponse => {
+        if (error instanceof SessionExpiredError) {
+          throw error;
         }
-        return { builds: { status: "error", message: messageOf(e) } };
+        return { builds: { status: "error", message: messageOf(error) } };
       }),
   ]);
   return {
@@ -67,11 +67,11 @@ export const useDashboard = () => {
         pending.current = false;
         setData(await fetchDashboard());
       } while (pending.current);
-    } catch (e) {
-      if (e instanceof SessionExpiredError) {
+    } catch (error_) {
+      if (error_ instanceof SessionExpiredError) {
         setSessionExpired(true);
       }
-      setError(messageOf(e));
+      setError(messageOf(error_));
     } finally {
       inFlight.current = false;
       pending.current = false;

@@ -58,7 +58,7 @@ describe("GitHub API の呼び出し", () => {
   it("トークンがなければ呼ばずにエラー", async () => {
     const { getUser, GithubError } = await load();
     const e = await getUser(fakeEnv({ GITHUB_TOKEN: "" })).catch(
-      (e: unknown) => e,
+      (error: unknown) => error,
     );
     expect(e).toBeInstanceOf(GithubError);
     expect(e).toMatchObject({ status: 500 });

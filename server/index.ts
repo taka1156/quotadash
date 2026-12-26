@@ -164,8 +164,8 @@ api.post("/push/subscriptions", async (c) => {
   let sub: ReturnType<typeof parseSubscription>;
   try {
     sub = parseSubscription(await c.req.json());
-  } catch (e) {
-    return c.json<ApiErrorBody>({ error: (e as Error).message }, 400);
+  } catch (error) {
+    return c.json<ApiErrorBody>({ error: (error as Error).message }, 400);
   }
   await saveSubscription(c.env, sub);
   return c.json({ ok: true }, 201);

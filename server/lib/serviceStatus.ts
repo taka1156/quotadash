@@ -98,8 +98,8 @@ const fetchIssues = async (service: StatusService) => {
 export const getServiceStatus = async (): Promise<ServiceStatus> => {
   const [github, cloudflare] = await Promise.all(
     (["github", "cloudflare"] as const).map((s) =>
-      fetchIssues(s).catch((e: unknown) => {
-        console.warn("service status unavailable", s, e);
+      fetchIssues(s).catch((error: unknown) => {
+        console.warn("service status unavailable", s, error);
         return [];
       }),
     ),

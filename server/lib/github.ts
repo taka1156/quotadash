@@ -321,9 +321,9 @@ export const withoutPublicActions = async (
         ...bySku.values(),
       ],
     };
-  } catch (e) {
+  } catch (error) {
     // 明細が取れなければ summary のまま（公開分も含むので多めに出る＝安全側）
-    console.warn("actions usage report failed", e);
+    console.warn("actions usage report failed", error);
     return summary;
   }
 };

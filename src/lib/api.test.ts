@@ -71,7 +71,7 @@ describe("api", () => {
 
   it("401 もセッション切れ", async () => {
     fetchMock.mockResolvedValue(json({ error: "x" }, 401));
-    const e = await api.get("/dashboard").catch((e: unknown) => e);
+    const e = await api.get("/dashboard").catch((error: unknown) => error);
     expect(e).toBeInstanceOf(SessionExpiredError);
     expect(e).toBeInstanceOf(ApiError);
     expect((e as ApiError).status).toBe(401);

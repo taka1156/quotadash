@@ -429,7 +429,7 @@ describe("getWorkersBuilds", () => {
     const fail = async (res: () => Response) => {
       routes({ "/workers/scripts": res, "/builds/account/limits": res });
       const { getWorkersBuilds } = await load();
-      return getWorkersBuilds(env).catch((e: unknown) => e);
+      return getWorkersBuilds(env).catch((error: unknown) => error);
     };
 
     it.each([
@@ -438,7 +438,9 @@ describe("getWorkersBuilds", () => {
       ["アカウント ID だけ", { CLOUDFLARE_ACCOUNT_ID: "a" }],
     ])("未設定（%s）なら呼ばずに 500", async (_label, vars) => {
       const { getWorkersBuilds, CloudflareError } = await load();
-      const e = await getWorkersBuilds(fakeEnv(vars)).catch((e: unknown) => e);
+      const e = await getWorkersBuilds(fakeEnv(vars)).catch(
+        (error: unknown) => error,
+      );
       expect(e).toBeInstanceOf(CloudflareError);
       expect(e).toMatchObject({ status: 500 });
       expect(fetchMock).not.toHaveBeenCalled();

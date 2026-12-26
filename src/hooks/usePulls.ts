@@ -36,9 +36,9 @@ export const usePulls = (repos: ReadonlyArray<string>) => {
       if (id === latest.current) {
         setData(res);
       }
-    } catch (e) {
+    } catch (error_) {
       if (id === latest.current) {
-        setError(messageOf(e));
+        setError(messageOf(error_));
       }
     } finally {
       if (id === latest.current) {
@@ -106,7 +106,7 @@ export const useRepoCandidates = (enabled: boolean) => {
           );
         }
       })
-      .catch((e: unknown) => setError(messageOf(e)));
+      .catch((error_: unknown) => setError(messageOf(error_)));
   }, [enabled]);
 
   return { repos, error };

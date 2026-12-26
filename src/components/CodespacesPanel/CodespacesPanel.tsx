@@ -221,8 +221,8 @@ export const CodespacesPanel = ({
     setStopError(null);
     try {
       await onStop(cs.name);
-    } catch (e) {
-      setStopError(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      setStopError(error instanceof Error ? error.message : String(error));
     } finally {
       setStopping(null);
     }

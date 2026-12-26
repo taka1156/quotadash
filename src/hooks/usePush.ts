@@ -86,8 +86,8 @@ export const usePush = () => {
         }));
       await api.post("/push/subscriptions", sub.toJSON());
       setStatus("on");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : String(error_));
     } finally {
       setBusy(false);
     }
@@ -104,8 +104,8 @@ export const usePush = () => {
         await sub.unsubscribe();
       }
       setStatus("off");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : String(error_));
     } finally {
       setBusy(false);
     }
@@ -116,8 +116,8 @@ export const usePush = () => {
     setError(null);
     try {
       await api.post("/push/test");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : String(error_));
     } finally {
       setBusy(false);
     }
