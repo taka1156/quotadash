@@ -427,7 +427,7 @@ const fetchRecentRuns = async (env: Env): Promise<Array<WorkflowRun>> => {
   );
   // 全リポジトリで失敗したら権限不足とみなしてエラーにする（一部だけなら無視）
   if (repos.length > 0 && failures.length === repos.length) {
-    const reason = failures[0].reason;
+    const reason: unknown = failures[0].reason;
     throw reason instanceof GithubError && reason.status === 403
       ? new GithubError(
           403,
