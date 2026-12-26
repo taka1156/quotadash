@@ -96,9 +96,7 @@ describe("usePulls", () => {
   it("古い応答で新しい結果を上書きしない", async () => {
     const first = deferred<PullsResponse>();
     const second = deferred<PullsResponse>();
-    get
-      .mockReturnValueOnce(first.promise as never)
-      .mockReturnValueOnce(second.promise as never);
+    get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const { result, rerender } = renderHook(({ repos }) => usePulls(repos), {
       initialProps: { repos: ["me/old"] },
     });
@@ -112,7 +110,7 @@ describe("usePulls", () => {
 
   it("古いリクエストの失敗は無視する", async () => {
     const first = deferred<PullsResponse>();
-    get.mockReturnValueOnce(first.promise as never);
+    get.mockReturnValueOnce(first.promise);
     const { result, rerender } = renderHook(({ repos }) => usePulls(repos), {
       initialProps: { repos: ["me/old"] },
     });

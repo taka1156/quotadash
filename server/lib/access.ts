@@ -40,7 +40,7 @@ export const cloudflareAccess = createMiddleware<AppEnv>(async (c, next) => {
         verification: { iss: `https://${team}`, aud },
       },
       // 公開鍵は1時間エッジでキャッシュ
-      { cf: { cacheTtl: 3600, cacheEverything: true } } as RequestInit,
+      { cf: { cacheTtl: 3600, cacheEverything: true } },
     );
   } catch {
     return c.json({ error: "Unauthorized" }, 401);
