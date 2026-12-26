@@ -195,7 +195,6 @@ catalogs:
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
-  vitest@*: 5.1.2
 
 importers:
 
@@ -283,9 +282,6 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.12.0(@types/node@26.6.12)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jsdom@31.0.1)(typescript@7.0.2)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(typescript@7.0.2))(jsdom@31.0.1)
       wrangler:
         specifier: ^4.156.0
         version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2)
@@ -488,7 +484,7 @@ packages:
     resolution: {integrity: sha512-7ZCqJV2qiOYJ91rF+2GZXSlT9IJnTEnVsYUhgujRsnd1OYw3Eq2FBlpsSxHVTG2TWF1vS+0OReZWUStmkPkV8w==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      vitest: 5.1.2
+      vitest: ^4.1.0 || ^5.0.0
     peerDependenciesMeta:
       vitest:
         optional: true
@@ -1265,7 +1261,7 @@ packages:
     engines: {node: '>=22', npm: '>=6', yarn: '>=1'}
     peerDependencies:
       '@testing-library/dom': '>=10 <11'
-      vitest: 5.1.2
+      vitest: '>=5 <6'
     peerDependenciesMeta:
       vitest:
         optional: true
