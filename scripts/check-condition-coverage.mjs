@@ -1,4 +1,4 @@
-// 条件網羅（C2）の確認。`vitest run --coverage` が出す coverage/coverage-final.json を読む。
+// 条件網羅（C2）の確認。`vp test run --coverage` が出す coverage/coverage-final.json を読む。
 //
 // istanbul の分岐（C1）は if・三項演算子の真偽と、&& / || / ?? の各項が「評価されたか」までしか見ない。
 // ここでは各項が条件として「真と偽（?? は null/undefined とそれ以外）の両方になったか」を確かめる。
