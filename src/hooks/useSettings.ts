@@ -183,7 +183,9 @@ const load = (): Settings => {
 const save = (s: Settings) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {}
+  } catch {
+    // 保存できない（容量オーバーやプライベートブラウズ）ときは、画面の状態だけ変える
+  }
 };
 
 export const useSettings = () => {

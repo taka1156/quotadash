@@ -45,7 +45,9 @@ const ghResponse = async (
       if (body.message) {
         message += `: ${body.message}`;
       }
-    } catch {}
+    } catch {
+      // 本文が JSON でなければ、ステータスコードだけのメッセージにする
+    }
     throw new GithubError(res.status, message);
   }
   return res;
