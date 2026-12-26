@@ -1,4 +1,5 @@
-import { type DriveStep, driver } from "driver.js";
+import { driver } from "driver.js";
+import type { DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import type { ServiceTab } from "@/hooks/useSettings";
 import { tourPopover } from "./tour.css";

@@ -1,12 +1,10 @@
 import { useCallback, useState } from "react";
 import {
   COPILOT_PLAN_KEYS,
-  type CopilotPlan,
   GITHUB_PLAN_KEYS,
-  type GithubPlan,
   WORKERS_PLAN_KEYS,
-  type WorkersPlan,
 } from "@/lib/plans";
+import type { CopilotPlan, GithubPlan, WorkersPlan } from "@/lib/plans";
 import { IS_STATIC_PREVIEW } from "@/lib/preview";
 import type { ComponentStatus } from "@/lib/types";
 import { isRepoName, MAX_FAVORITES, uniqueRepos } from "../../shared/repos";

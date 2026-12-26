@@ -10,7 +10,8 @@ import {
   YAxis,
 } from "recharts";
 import { actionsQuota } from "@/lib/actionsQuota";
-import { GITHUB_PLANS, type GithubPlan } from "@/lib/plans";
+import { GITHUB_PLANS } from "@/lib/plans";
+import type { GithubPlan } from "@/lib/plans";
 import { statusText } from "@/lib/sectionStatus";
 import type {
   BillingUsageSummary,

@@ -1,4 +1,5 @@
-import { type FormEvent, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
 import { useRepoCandidates } from "@/hooks/usePulls";
 import { MAX_FAVORITES, normalizeRepo } from "../../../shared/repos";
 import {

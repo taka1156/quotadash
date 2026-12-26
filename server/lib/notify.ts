@@ -1,5 +1,6 @@
 import type { Codespace } from "../../shared/types";
-import { type Env, numVar } from "../env";
+import { numVar } from "../env";
+import type { Env } from "../env";
 import { listCodespaces } from "./github";
 import { pushEnabled, sendToAll } from "./push";
 

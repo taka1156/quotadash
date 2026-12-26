@@ -8,7 +8,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { COPILOT_PLANS, type CopilotPlan } from "@/lib/plans";
+import { COPILOT_PLANS } from "@/lib/plans";
+import type { CopilotPlan } from "@/lib/plans";
 import { statusText } from "@/lib/sectionStatus";
 import type { PremiumRequestUsage, SectionState } from "@/lib/types";
 import { BasePanel } from "../shared/BasePanel/BasePanel";

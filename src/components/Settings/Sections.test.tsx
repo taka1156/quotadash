@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EMPTY_DEBUG, SAMPLE_DEBUG, type Settings } from "@/hooks/useSettings";
+import { EMPTY_DEBUG, SAMPLE_DEBUG } from "@/hooks/useSettings";
+import type { Settings } from "@/hooks/useSettings";
 import type { ResolvedPlans } from "@/lib/debug";
 import { setPreview } from "@/testing/previewMock";
 import { DebugSection, PlansSection } from "./Sections";

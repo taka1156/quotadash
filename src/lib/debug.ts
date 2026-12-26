@@ -1,28 +1,24 @@
 import type { Settings } from "@/hooks/useSettings";
-import {
-  type CopilotPlan,
-  type GithubPlan,
-  githubPlanFromApi,
-  type WorkersPlan,
-} from "./plans";
+import { githubPlanFromApi } from "./plans";
+import type { CopilotPlan, GithubPlan, WorkersPlan } from "./plans";
 import { asset, IS_STATIC_PREVIEW } from "./preview";
 import { STATUS_PAGE, watchedComponents } from "./serviceStatus";
-import {
-  type BillingUsageItem,
-  type CloudflareUsage,
-  type Codespace,
-  type DashboardResponse,
-  okData,
-  type PremiumRequestUsage,
-  type PullRequest,
-  type PullsResponse,
-  type RepoPulls,
-  type SectionState,
-  type ServiceIssue,
-  type StatusService,
-  type WorkerBuild,
-  type WorkersBuildsSummary,
-  type WorkflowRun,
+import { okData } from "./types";
+import type {
+  BillingUsageItem,
+  CloudflareUsage,
+  Codespace,
+  DashboardResponse,
+  PremiumRequestUsage,
+  PullRequest,
+  PullsResponse,
+  RepoPulls,
+  SectionState,
+  ServiceIssue,
+  StatusService,
+  WorkerBuild,
+  WorkersBuildsSummary,
+  WorkflowRun,
 } from "./types";
 
 export interface ResolvedPlans {

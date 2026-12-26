@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EMPTY_DEBUG, type Settings } from "@/hooks/useSettings";
+import { EMPTY_DEBUG } from "@/hooks/useSettings";
+import type { Settings } from "@/hooks/useSettings";
 import { codespacesQuota } from "./codespacesQuota";
 import { applyDebug, applyPullsDebug, resolvePlans } from "./debug";
-import {
-  type BillingUsageItem,
-  type DashboardResponse,
-  okData,
-  type PullsResponse,
+import { okData } from "./types";
+import type {
+  BillingUsageItem,
+  DashboardResponse,
+  PullsResponse,
 } from "./types";
 
 const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({

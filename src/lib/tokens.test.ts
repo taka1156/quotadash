@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { dashboard, NOW } from "@/testing/fixtures";
-import { tokenAlerts, type tokenStatus } from "./tokens";
+import { tokenAlerts } from "./tokens";
+import type { tokenStatus } from "./tokens";
 
 const now = NOW.getTime();
 const inDays = (d: number) => new Date(now + d * 86_400_000).toISOString();

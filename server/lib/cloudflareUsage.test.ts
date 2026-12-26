@@ -4,7 +4,6 @@ import { CloudflareError } from "./cloudflare";
 import {
   createGql,
   fetchCloudflareUsage,
-  type Gql,
   getCloudflareUsage,
   isAuthzError,
   latestPerKey,
@@ -13,6 +12,7 @@ import {
   sumRows,
   usagePeriods,
 } from "./cloudflareUsage";
+import type { Gql } from "./cloudflareUsage";
 
 const NOW = new Date("2026-11-27T05:30:00Z");
 

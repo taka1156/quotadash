@@ -1,4 +1,5 @@
-import { type PushStatus, usePush } from "@/hooks/usePush";
+import { usePush } from "@/hooks/usePush";
+import type { PushStatus } from "@/hooks/usePush";
 import { Icon } from "../shared/Icon/Icon";
 import {
   actions,

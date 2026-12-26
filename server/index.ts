@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
-import {
-  type ApiErrorBody,
-  CSRF_HEADER,
-  CSRF_VALUE,
-  type DashboardApiResponse,
-  type PullsResponse,
-  type PushConfigResponse,
-  type RepoCandidatesResponse,
-  type WorkersBuildsResponse,
+import { CSRF_HEADER, CSRF_VALUE } from "../shared/types";
+import type {
+  ApiErrorBody,
+  DashboardApiResponse,
+  PullsResponse,
+  PushConfigResponse,
+  RepoCandidatesResponse,
+  WorkersBuildsResponse,
 } from "../shared/types";
-import { type AppEnv, type Env, numVar } from "./env";
+import { numVar } from "./env";
+import type { AppEnv, Env } from "./env";
 import { cloudflareAccess } from "./lib/access";
 import {
   CloudflareError,

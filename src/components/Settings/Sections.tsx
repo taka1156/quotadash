@@ -2,12 +2,14 @@ import { useId } from "react";
 import {
   DEBUG_SECTION_STATES,
   DEBUG_SERVICE_STATUSES,
-  type DebugSectionState,
-  type DebugServiceStatus,
-  type DebugSettings,
   EMPTY_DEBUG,
   SAMPLE_DEBUG,
-  type Settings,
+} from "@/hooks/useSettings";
+import type {
+  DebugSectionState,
+  DebugServiceStatus,
+  DebugSettings,
+  Settings,
 } from "@/hooks/useSettings";
 import type { ResolvedPlans } from "@/lib/debug";
 import {
