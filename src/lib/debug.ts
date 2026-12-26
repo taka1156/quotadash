@@ -91,7 +91,7 @@ const machine = (cores: number) => ({
   storage_in_bytes: 32 * 1024 ** 3,
 });
 
-const mockCodespaces = (): Codespace[] =>
+const mockCodespaces = (): Array<Codespace> =>
   [
     {
       name: "web-app-x7k2",
@@ -133,7 +133,7 @@ const mockCodespaces = (): Codespace[] =>
     has_unpushed_changes: c.dirty,
   }));
 
-const mockRuns = (): WorkflowRun[] =>
+const mockRuns = (): Array<WorkflowRun> =>
   (
     [
       ["example/web-app", "CI", "feat: add settings", "in_progress", null, 3],
@@ -183,7 +183,7 @@ const mockRuns = (): WorkflowRun[] =>
 
 const MOCK_ACCOUNT = "0123456789abcdef";
 
-const mockBuilds = (): WorkerBuild[] =>
+const mockBuilds = (): Array<WorkerBuild> =>
   (
     [
       ["codespacedash", "running", null, "feat: Workers Builds タブ", 2, 0],
@@ -325,7 +325,7 @@ export const applyDebug = (
 
   const outage = d.serviceStatus;
   if (outage) {
-    const fakeIssues = (service: StatusService): ServiceIssue[] =>
+    const fakeIssues = (service: StatusService): Array<ServiceIssue> =>
       watchedComponents(service).map((component, i) => ({
         component,
         status: outage,

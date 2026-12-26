@@ -60,12 +60,12 @@ export const CLOUDFLARE_DAILY_FREE = [
   { key: "kvWrites", label: "KV 書き込み", free: 1_000, unit: "回" },
   { key: "kvDeletes", label: "KV 削除", free: 1_000, unit: "回" },
   { key: "kvLists", label: "KV 一覧取得", free: 1_000, unit: "回" },
-] as const satisfies readonly {
+] as const satisfies ReadonlyArray<{
   key: CloudflareDailyKey;
   label: string;
   free: number;
   unit: string;
-}[];
+}>;
 
 /** 月次（R2）と総量（D1 ストレージ）の無料枠 */
 export const CLOUDFLARE_STORAGE_FREE = [
@@ -75,14 +75,14 @@ export const CLOUDFLARE_STORAGE_FREE = [
   { key: "r2ClassB", label: "R2 Class B 操作", free: 10_000_000, unit: "回" },
   { key: "d1StorageGb", label: "D1 ストレージ", free: 5, unit: "GB" },
   { key: "kvStorageGb", label: "KV ストレージ", free: 1, unit: "GB" },
-] as const satisfies readonly {
+] as const satisfies ReadonlyArray<{
   key: CloudflareMonthlyKey;
   label: string;
   free: number;
   unit: string;
-}[];
+}>;
 
-const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
+const keys = <T extends object>(o: T) => Object.keys(o) as Array<keyof T>;
 export const GITHUB_PLAN_KEYS = keys(GITHUB_PLANS);
 export const WORKERS_PLAN_KEYS = keys(WORKERS_PLANS);
 export const COPILOT_PLAN_KEYS = keys(COPILOT_PLANS);

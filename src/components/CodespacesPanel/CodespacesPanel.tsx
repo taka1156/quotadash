@@ -134,7 +134,7 @@ const fmtUntil = (s: string | null) => {
 };
 
 interface Props {
-  codespaces: SectionState<Codespace[]>;
+  codespaces: SectionState<Array<Codespace>>;
   notifyAfterMin: number;
   onStop: (name: string) => Promise<void>;
   billing: SectionState<BillingUsageSummary>;

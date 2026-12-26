@@ -52,7 +52,7 @@ export const deleteSubscription = async (env: Env, endpoint: string) => {
 };
 
 const listSubscriptions = async (env: Env) => {
-  const subs: { key: string; sub: PushSubscriptionBody }[] = [];
+  const subs: Array<{ key: string; sub: PushSubscriptionBody }> = [];
   let cursor: string | undefined;
   do {
     const page = await env.KV.list({ prefix: SUB_PREFIX, cursor });

@@ -40,7 +40,7 @@ const rawPull = (p: Record<string, unknown> = {}) => ({
   ...p,
 });
 
-const rawRepo = (name: string, nodes: unknown[], p = {}) => ({
+const rawRepo = (name: string, nodes: Array<unknown>, p = {}) => ({
   nameWithOwner: name,
   url: `https://github.com/${name}`,
   isPrivate: false,

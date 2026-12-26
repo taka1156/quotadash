@@ -80,12 +80,12 @@ export const DashboardPage = () => {
   const cf = data?.serviceStatus.cloudflare ?? [];
   const ghCommon = issuesFor(gh, [SC.github.common]);
   const cfCommon = issuesFor(cf, [SC.cloudflare.common]);
-  const ghScope = (names: string[]) => ({
+  const ghScope = (names: Array<string>) => ({
     service: "github" as const,
     issues: issuesFor(gh, names),
     common: ghCommon,
   });
-  const cfScope = (names: string[]) => ({
+  const cfScope = (names: Array<string>) => ({
     service: "cloudflare" as const,
     issues: issuesFor(cf, names),
     common: cfCommon,

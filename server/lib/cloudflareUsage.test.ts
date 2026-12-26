@@ -182,8 +182,8 @@ describe("isAuthzError / parseGqlResponse", () => {
 /** クエリに含まれるデータセット名で応答を切り替える疑似 GraphQL */
 const fakeGql =
   (
-    responses: Record<string, Record<string, unknown>[] | Error>,
-    calls: string[] = [],
+    responses: Record<string, Array<Record<string, unknown>> | Error>,
+    calls: Array<string> = [],
   ): Gql =>
   async (query) => {
     const name = Object.keys(responses).find((k) => query.includes(k));
@@ -287,7 +287,7 @@ describe("fetchCloudflareUsage", () => {
   });
 
   it("2項目を取るデータセットは1回だけ問い合わせる", async () => {
-    const calls: string[] = [];
+    const calls: Array<string> = [];
     await fetchCloudflareUsage(fakeGql(allOk, calls), NOW);
     expect(calls.filter((c) => c === "d1AnalyticsAdaptiveGroups")).toHaveLength(
       1,

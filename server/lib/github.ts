@@ -129,13 +129,13 @@ interface RawCodespace extends Omit<Codespace, "has_unpushed_changes"> {
   };
 }
 
-export const listCodespaces = async (env: Env): Promise<Codespace[]> => {
-  const all: RawCodespace[] = [];
+export const listCodespaces = async (env: Env): Promise<Array<Codespace>> => {
+  const all: Array<RawCodespace> = [];
   for (let page = 1; page <= 10; page++) {
-    const res = await gh<{ codespaces: RawCodespace[]; total_count: number }>(
-      env,
-      `/user/codespaces?per_page=100&page=${page}`,
-    );
+    const res = await gh<{
+      codespaces: Array<RawCodespace>;
+      total_count: number;
+    }>(env, `/user/codespaces?per_page=100&page=${page}`);
     all.push(...res.codespaces);
     if (all.length >= res.total_count || res.codespaces.length === 0) {
       break;
@@ -250,7 +250,7 @@ const PUBLIC_REPOS_PAGE = 100;
 const listPublicRepos = async (env: Env, login: string) => {
   const names = new Set<string>();
   for (let page = 1; page <= 10; page++) {
-    const repos = await gh<{ full_name: string }[]>(
+    const repos = await gh<Array<{ full_name: string }>>(
       env,
       `/users/${encodeURIComponent(login)}/repos?type=owner&per_page=${PUBLIC_REPOS_PAGE}&page=${page}`,
     );
@@ -275,7 +275,7 @@ export const withoutPublicActions = async (
   }
   try {
     const [report, publicRepos] = await Promise.all([
-      gh<{ usageItems?: RawUsageReportItem[] }>(
+      gh<{ usageItems?: Array<RawUsageReportItem> }>(
         env,
         `/users/${encodeURIComponent(login)}/settings/billing/usage?${params.toString()}`,
       ),
@@ -397,10 +397,10 @@ const toRun = (repo: RawRepo, r: RawRun): WorkflowRun => ({
   htmlUrl: r.html_url,
 });
 
-const fetchRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
+const fetchRecentRuns = async (env: Env): Promise<Array<WorkflowRun>> => {
   // 最近 push された自分のリポジトリ上位から集める（API に「全リポジトリの実行履歴」はない）
   const repos = (
-    await gh<RawRepo[]>(
+    await gh<Array<RawRepo>>(
       env,
       `/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=${RUNS_REPO_LIMIT + 5}`,
     )
@@ -410,7 +410,7 @@ const fetchRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
 
   const results = await Promise.allSettled(
     repos.map(async (repo) => {
-      const res = await gh<{ workflow_runs: RawRun[] }>(
+      const res = await gh<{ workflow_runs: Array<RawRun> }>(
         env,
         `/repos/${repo.full_name}/actions/runs?per_page=${RUNS_PER_REPO}&exclude_pull_requests=true`,
       );
@@ -446,10 +446,10 @@ const fetchRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
 };
 
 // workers.dev では Cache API が効かないので isolate 内のメモリにも持つ
-let runsMemo: { runs: WorkflowRun[]; at: number } | null = null;
+let runsMemo: { runs: Array<WorkflowRun>; at: number } | null = null;
 
 /** 十数回の API 呼び出しになるので1分キャッシュ（メモリ → エッジキャッシュ → GitHub） */
-export const listRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
+export const listRecentRuns = async (env: Env): Promise<Array<WorkflowRun>> => {
   if (runsMemo && Date.now() - runsMemo.at < RUNS_CACHE_SEC * 1000) {
     return runsMemo.runs;
   }
@@ -457,7 +457,7 @@ export const listRecentRuns = async (env: Env): Promise<WorkflowRun[]> => {
   const key = new Request("https://codespacedash.internal/actions-runs");
   const hit = cache ? await cache.match(key) : undefined;
   if (hit) {
-    const runs = await hit.json<WorkflowRun[]>();
+    const runs = await hit.json<Array<WorkflowRun>>();
     runsMemo = { runs, at: Date.now() };
     return runs;
   }

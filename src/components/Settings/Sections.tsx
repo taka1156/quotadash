@@ -83,7 +83,7 @@ const SelectRow = <T extends string>({
   label: string;
   hint?: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: Array<{ value: T; label: string }>;
   onChange: (v: T) => void;
 }) => {
   const id = useId();

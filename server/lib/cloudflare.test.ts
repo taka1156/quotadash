@@ -184,7 +184,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("Preview（本番以外のブランチ）のビルドも Preview ごとの一覧から取る", async () => {
-    const previewCalls: string[] = [];
+    const previewCalls: Array<string> = [];
     routes({
       ...basic(),
       "/builds/workers/tag-site/previews": (url) => {
@@ -293,7 +293,7 @@ describe("getWorkersBuilds", () => {
   it("期間の始まりまでページをさかのぼる（最大3ページ）", async () => {
     const page = (n: number, createdOn: string) =>
       Array.from({ length: 50 }, (_, i) => rawBuild(`p${n}-${i}`, createdOn));
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),
@@ -317,7 +317,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("期間より古いビルドが出たら、そこでさかのぼるのをやめる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),
@@ -338,7 +338,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("最後のページまで来たらやめる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),

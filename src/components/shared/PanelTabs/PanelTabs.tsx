@@ -20,7 +20,7 @@ export const PanelTabs = <K extends string>({
   className,
   tour,
 }: {
-  items: PanelTab<K>[];
+  items: Array<PanelTab<K>>;
   current: K;
   onChange: (key: K) => void;
   label: string;

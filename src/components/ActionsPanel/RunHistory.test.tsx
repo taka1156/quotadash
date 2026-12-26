@@ -4,7 +4,7 @@ import type { WorkflowRun } from "@/lib/types";
 import { ago, NOW, run } from "@/testing/fixtures";
 import { RunHistory } from "./RunHistory";
 
-const ok = (data: WorkflowRun[]) => ({ status: "ok" as const, data });
+const ok = (data: Array<WorkflowRun>) => ({ status: "ok" as const, data });
 const items = () => screen.getAllByRole("link");
 
 beforeEach(() => {

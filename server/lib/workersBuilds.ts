@@ -114,7 +114,7 @@ export const inPeriod = (b: WorkerBuild, period: Period) => {
 };
 
 export const usedMinutes = (
-  builds: WorkerBuild[],
+  builds: Array<WorkerBuild>,
   period: Period,
   now: Date = new Date(),
 ) =>

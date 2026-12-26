@@ -27,14 +27,14 @@ export const usageValues = (
 
 export interface UsageErrorDetails {
   /** 付けるべき権限名（重複なし） */
-  permissions: string[];
+  permissions: Array<string>;
   /** 項目ごとのエラー文。全項目が同じ理由なら label なしの1行にまとめる */
-  lines: { key: string; label: string | null; text: string }[];
+  lines: Array<{ key: string; label: string | null; text: string }>;
 }
 
 /** 取れなかった項目のエラー文をまとめる。本番でしか確かめられないので、画面で原因を読めるようにする */
 export const usageErrorDetails = (
-  items: readonly { key: string; label: string }[],
+  items: ReadonlyArray<{ key: string; label: string }>,
   values: Partial<Record<string, SectionState<number>>> | undefined,
 ): UsageErrorDetails | null => {
   const failed = items.flatMap((item) => {

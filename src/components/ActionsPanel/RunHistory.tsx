@@ -81,18 +81,18 @@ const fmtDuration = (r: WorkflowRun) => {
 };
 
 interface Props {
-  runs: SectionState<WorkflowRun[]>;
+  runs: SectionState<Array<WorkflowRun>>;
 }
 
 type Visibility = "private" | "public";
 
-const hasFailure = (list: WorkflowRun[]) =>
+const hasFailure = (list: Array<WorkflowRun>) =>
   list.some((r) => kindOf(r) === "failure");
 
 /** Actions パネルの下半分：直近の実行履歴（private / public を切り替え） */
 export const RunHistory = ({ runs }: Props) => {
   const all = runs.status === "ok" ? runs.data : [];
-  const byVisibility: Record<Visibility, WorkflowRun[]> = {
+  const byVisibility: Record<Visibility, Array<WorkflowRun>> = {
     private: all.filter((r) => r.private),
     public: all.filter((r) => !r.private),
   };

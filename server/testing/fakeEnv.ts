@@ -3,7 +3,7 @@ import type { Env } from "../env";
 /** テスト用のメモリ上の KV。put の options（TTL など）も記録する */
 export const fakeKv = (pageSize = Number.POSITIVE_INFINITY) => {
   const store = new Map<string, string>();
-  const puts: { key: string; value: string; options?: unknown }[] = [];
+  const puts: Array<{ key: string; value: string; options?: unknown }> = [];
   return {
     store,
     puts,

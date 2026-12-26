@@ -26,7 +26,7 @@ export const workersConfigured = (env: Env) =>
 
 interface Envelope<T> {
   success: boolean;
-  errors?: { code?: number; message?: string }[];
+  errors?: Array<{ code?: number; message?: string }>;
   result: T;
   result_info?: { page?: number; total_pages?: number };
 }
@@ -171,12 +171,12 @@ const toBuild = (
 };
 
 /** 全 Worker のうち、ビルド（Git 連携）がある Worker の tag を返す */
-const workersWithBuilds = async (env: Env, scripts: RawScript[]) => {
+const workersWithBuilds = async (env: Env, scripts: Array<RawScript>) => {
   const tags = new Set<string>();
   for (let i = 0; i < scripts.length; i += LATEST_CHUNK) {
     const ids = scripts.slice(i, i + LATEST_CHUNK).map((s) => s.tag);
     const res = await cf<{
-      builds?: Record<string, RawBuild> | RawBuild[];
+      builds?: Record<string, RawBuild> | Array<RawBuild>;
     }>(
       env,
       `/builds/builds/latest?external_script_ids=${ids.map(encodeURIComponent).join(",")}`,
@@ -205,10 +205,10 @@ const pagedBuilds = async (
   period: Period,
   map: (b: RawBuild) => WorkerBuild,
 ) => {
-  const out: WorkerBuild[] = [];
+  const out: Array<WorkerBuild> = [];
   const start = new Date(period.start).getTime();
   for (let page = 1; page <= BUILDS_MAX_PAGES; page++) {
-    const res = await cf<RawBuild[]>(
+    const res = await cf<Array<RawBuild>>(
       env,
       `${path}?page=${page}&per_page=${BUILDS_PER_PAGE}`,
     );
@@ -238,10 +238,10 @@ const listPreviewBuilds = async (
   period: Period,
 ) => {
   const base = `/builds/workers/${encodeURIComponent(script.tag)}/previews`;
-  let previews: RawPreview[];
+  let previews: Array<RawPreview>;
   try {
     previews =
-      (await cf<RawPreview[]>(env, `${base}?per_page=${PREVIEWS_LIMIT}`))
+      (await cf<Array<RawPreview>>(env, `${base}?per_page=${PREVIEWS_LIMIT}`))
         .result ?? [];
   } catch {
     return [];
@@ -290,7 +290,7 @@ const getLimits = async (env: Env): Promise<AccountLimits | null> => {
 
 const fetchSummary = async (env: Env): Promise<WorkersBuildsSummary> => {
   const [scriptsRes, limits] = await Promise.all([
-    cf<RawScript[]>(env, "/workers/scripts"),
+    cf<Array<RawScript>>(env, "/workers/scripts"),
     getLimits(env),
   ]);
   const period = billingPeriod(

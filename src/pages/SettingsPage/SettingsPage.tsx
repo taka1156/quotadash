@@ -57,7 +57,7 @@ export const SettingsPage = ({
 }: Props) => {
   const id = useId();
   // 静的プレビューは通知（Service Worker）を使わない
-  const sections = (Object.keys(LABELS) as SettingsSection[]).filter(
+  const sections = (Object.keys(LABELS) as Array<SettingsSection>).filter(
     (s) => !(IS_STATIC_PREVIEW && s === "notifications"),
   );
   const current = sections.includes(section) ? section : "plans";

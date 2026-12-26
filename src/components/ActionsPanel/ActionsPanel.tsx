@@ -43,7 +43,7 @@ import {
 
 interface Props {
   billing: SectionState<BillingUsageSummary>;
-  runs: SectionState<WorkflowRun[]>;
+  runs: SectionState<Array<WorkflowRun>>;
   plan: GithubPlan;
 }
 

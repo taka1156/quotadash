@@ -8,7 +8,7 @@ const REFRESH_MS = 60_000;
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** お気に入りリポジトリのオープンな PR。お気に入りが変わったら取り直す */
-export const usePulls = (repos: readonly string[]) => {
+export const usePulls = (repos: ReadonlyArray<string>) => {
   const key = repos.join(",");
   const [data, setData] = useState<PullsResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,7 +82,7 @@ export const PREVIEW_CANDIDATES = [
 
 /** お気に入りに登録するときの候補。初めて必要になったときに1回だけ取る */
 export const useRepoCandidates = (enabled: boolean) => {
-  const [repos, setRepos] = useState<string[] | null>(
+  const [repos, setRepos] = useState<Array<string> | null>(
     IS_STATIC_PREVIEW ? PREVIEW_CANDIDATES : null,
   );
   const [error, setError] = useState<string | null>(null);

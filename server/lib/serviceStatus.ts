@@ -24,27 +24,27 @@ interface RawIncident {
   id: string;
   name: string;
   shortlink?: string | null;
-  components?: { id: string }[];
+  components?: Array<{ id: string }>;
 }
 
 interface RawSummary {
-  components?: RawComponent[];
-  incidents?: RawIncident[];
-  scheduled_maintenances?: RawIncident[];
+  components?: Array<RawComponent>;
+  incidents?: Array<RawIncident>;
+  scheduled_maintenances?: Array<RawIncident>;
 }
 
 /** 見ているコンポーネントのうち正常でないものに、関係する障害を添える */
 export const toIssues = (
   service: StatusService,
   summary: RawSummary,
-): ServiceIssue[] => {
+): Array<ServiceIssue> => {
   const watched = watchedComponents(service);
   const incidents = [
     ...(summary.incidents ?? []),
     ...(summary.scheduled_maintenances ?? []),
   ];
   const seen = new Set<string>();
-  const issues: ServiceIssue[] = [];
+  const issues: Array<ServiceIssue> = [];
   for (const c of summary.components ?? []) {
     // 同じ名前がグループの下に重なっていることがあるので、最初の1つだけ
     if (
@@ -72,7 +72,7 @@ export const toIssues = (
 };
 
 const cached: Partial<
-  Record<StatusService, { at: number; issues: ServiceIssue[] }>
+  Record<StatusService, { at: number; issues: Array<ServiceIssue> }>
 > = {};
 
 const fetchIssues = async (service: StatusService) => {

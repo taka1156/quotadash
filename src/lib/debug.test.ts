@@ -23,7 +23,7 @@ const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
   ...p,
 });
 
-const data = (usageItems: BillingUsageItem[]): DashboardResponse => ({
+const data = (usageItems: Array<BillingUsageItem>): DashboardResponse => ({
   user: {
     login: "u",
     name: null,

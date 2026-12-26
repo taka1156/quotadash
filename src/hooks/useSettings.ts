@@ -15,7 +15,11 @@ const KEY = "codespacedash:settings";
 
 /** GitHub / Cloudflare / PR のどのタブを表示するか */
 export type ServiceTab = "github" | "cloudflare" | "pulls";
-const SERVICE_TABS: readonly ServiceTab[] = ["github", "cloudflare", "pulls"];
+const SERVICE_TABS: ReadonlyArray<ServiceTab> = [
+  "github",
+  "cloudflare",
+  "pulls",
+];
 
 /** 静的プレビューで最初から入れておくお気に入り（疑似データの PR が出る） */
 export const PREVIEW_FAVORITES = [
@@ -26,7 +30,7 @@ export const PREVIEW_FAVORITES = [
 
 /** デバッグ：全項目を「取れなかった」状態にして見た目を確かめる */
 export type DebugSectionState = "" | "unconfigured" | "forbidden" | "error";
-export const DEBUG_SECTION_STATES: readonly DebugSectionState[] = [
+export const DEBUG_SECTION_STATES: ReadonlyArray<DebugSectionState> = [
   "",
   "unconfigured",
   "forbidden",
@@ -35,7 +39,7 @@ export const DEBUG_SECTION_STATES: readonly DebugSectionState[] = [
 
 /** デバッグ：見ているコンポーネントをすべてこの状態にする（障害の表示を確かめる） */
 export type DebugServiceStatus = "" | ComponentStatus;
-export const DEBUG_SERVICE_STATUSES: readonly DebugServiceStatus[] = [
+export const DEBUG_SERVICE_STATUSES: ReadonlyArray<DebugServiceStatus> = [
   "",
   "degraded_performance",
   "partial_outage",
@@ -65,7 +69,7 @@ export interface Settings {
   workersPlan: WorkersPlan | "auto";
   serviceTab: ServiceTab;
   /** PR タブに出すリポジトリ（owner/repo、登録した順） */
-  favorites: string[];
+  favorites: Array<string>;
   debug: DebugSettings;
 }
 
@@ -105,14 +109,14 @@ const DEFAULTS: Settings = {
 
 const pick = <T extends string>(
   v: unknown,
-  allowed: readonly T[],
+  allowed: ReadonlyArray<T>,
   fallback: T,
 ): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** 形の正しい名前だけを、重複なしで上限まで残す */
-const favoritesOf = (v: unknown): string[] =>
+const favoritesOf = (v: unknown): Array<string> =>
   Array.isArray(v)
     ? uniqueRepos(v.filter(isRepoName)).slice(0, MAX_FAVORITES)
     : IS_STATIC_PREVIEW

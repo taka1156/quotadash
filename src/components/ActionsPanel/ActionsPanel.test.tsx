@@ -21,7 +21,7 @@ const minutes = (sku: string, grossQuantity: number, netAmount = 0) =>
   });
 
 const billing = (
-  usageItems: BillingUsageItem[],
+  usageItems: Array<BillingUsageItem>,
   timePeriod: BillingUsageSummary["timePeriod"] = { year: 2026, month: 11 },
 ): SectionState<BillingUsageSummary> => ({
   status: "ok",

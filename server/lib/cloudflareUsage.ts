@@ -100,7 +100,7 @@ const num = (v: unknown) =>
 
 /** 行ごとの値を合計する（データセットは条件しだいで複数行に分かれて返る） */
 export const sumRows = <R>(
-  rows: R[] | null | undefined,
+  rows: Array<R> | null | undefined,
   pick: (r: R) => unknown,
 ) => (rows ?? []).reduce((s, r) => s + num(pick(r)), 0);
 
@@ -109,7 +109,7 @@ export const sumRows = <R>(
  * 同じバケットを日ごとに足すと二重に数えてしまうため
  */
 export const latestPerKey = <R>(
-  rows: R[] | null | undefined,
+  rows: Array<R> | null | undefined,
   key: (r: R) => string,
   time: (r: R) => string,
   value: (r: R) => unknown,
@@ -174,8 +174,8 @@ export const parseGqlResponse = (
   body: unknown,
 ): Record<string, unknown> => {
   const b = body as {
-    data?: { viewer?: { accounts?: Record<string, unknown>[] } } | null;
-    errors?: GqlError[] | null;
+    data?: { viewer?: { accounts?: Array<Record<string, unknown>> } } | null;
+    errors?: Array<GqlError> | null;
   } | null;
   const errors = b?.errors ?? [];
   if (status === 401 || status === 403 || errors.some(isAuthzError)) {
@@ -274,7 +274,7 @@ type Row = {
 };
 
 const rowsOf = (account: Record<string, unknown>) =>
-  (account.rows ?? []) as Row[];
+  (account.rows ?? []) as Array<Row>;
 
 /** 無料枠の使用量を項目ごとに取る。1項目が失敗しても他の項目は返す */
 export const fetchCloudflareUsage = async (
@@ -299,12 +299,12 @@ export const fetchCloudflareUsage = async (
     pr.catch(() => {});
   }
 
-  const kvCount = (rows: Row[], action: string) =>
+  const kvCount = (rows: Array<Row>, action: string) =>
     sumRows(
       rows.filter((r) => r.dimensions?.actionType === action),
       (r) => r.sum?.requests,
     );
-  const r2Count = (rows: Row[], cls: "A" | "B") =>
+  const r2Count = (rows: Array<Row>, cls: "A" | "B") =>
     sumRows(
       rows.filter(
         (r) => r2OperationClass(r.dimensions?.actionType ?? "") === cls,
@@ -314,7 +314,7 @@ export const fetchCloudflareUsage = async (
 
   const item = (f: () => Promise<number>) => settle(f, ANALYTICS_PERMISSION);
 
-  const daily: [CloudflareDailyKey, Promise<SectionState<number>>][] = [
+  const daily: Array<[CloudflareDailyKey, Promise<SectionState<number>>]> = [
     [
       "workersRequests",
       item(async () =>
@@ -338,56 +338,57 @@ export const fetchCloudflareUsage = async (
     ["kvLists", item(async () => kvCount(await kv, "list"))],
   ];
 
-  const monthly: [CloudflareMonthlyKey, Promise<SectionState<number>>][] = [
+  const monthly: Array<[CloudflareMonthlyKey, Promise<SectionState<number>>]> =
     [
-      "r2StorageGb",
-      item(async () => {
-        const rows = rowsOf(await gql(Q.r2Storage, recent));
-        const bytes = latestPerKey(
-          rows,
-          (r) => r.dimensions?.bucketName ?? "",
-          (r) => r.dimensions?.datetime ?? "",
-          (r) => num(r.max?.payloadSize) + num(r.max?.metadataSize),
-        );
-        return bytes / GB;
-      }),
-    ],
-    ["r2ClassA", item(async () => r2Count(await r2Ops, "A"))],
-    ["r2ClassB", item(async () => r2Count(await r2Ops, "B"))],
-    [
-      "d1StorageGb",
-      item(async () => {
-        const rows = rowsOf(
-          await gql(Q.d1Storage, { from: p.yesterday, to: p.today }),
-        );
-        const bytes = latestPerKey(
-          rows,
-          (r) => r.dimensions?.databaseId ?? "",
-          (r) => r.dimensions?.date ?? "",
-          (r) => r.max?.databaseSizeBytes,
-        );
-        return bytes / GB;
-      }),
-    ],
-    [
-      "kvStorageGb",
-      item(async () => {
-        const rows = rowsOf(
-          await gql(Q.kvStorage, { from: p.yesterday, to: p.today }),
-        );
-        const bytes = latestPerKey(
-          rows,
-          (r) => r.dimensions?.namespaceId ?? "",
-          (r) => r.dimensions?.date ?? "",
-          (r) => r.max?.byteCount,
-        );
-        return bytes / GB;
-      }),
-    ],
-  ];
+      [
+        "r2StorageGb",
+        item(async () => {
+          const rows = rowsOf(await gql(Q.r2Storage, recent));
+          const bytes = latestPerKey(
+            rows,
+            (r) => r.dimensions?.bucketName ?? "",
+            (r) => r.dimensions?.datetime ?? "",
+            (r) => num(r.max?.payloadSize) + num(r.max?.metadataSize),
+          );
+          return bytes / GB;
+        }),
+      ],
+      ["r2ClassA", item(async () => r2Count(await r2Ops, "A"))],
+      ["r2ClassB", item(async () => r2Count(await r2Ops, "B"))],
+      [
+        "d1StorageGb",
+        item(async () => {
+          const rows = rowsOf(
+            await gql(Q.d1Storage, { from: p.yesterday, to: p.today }),
+          );
+          const bytes = latestPerKey(
+            rows,
+            (r) => r.dimensions?.databaseId ?? "",
+            (r) => r.dimensions?.date ?? "",
+            (r) => r.max?.databaseSizeBytes,
+          );
+          return bytes / GB;
+        }),
+      ],
+      [
+        "kvStorageGb",
+        item(async () => {
+          const rows = rowsOf(
+            await gql(Q.kvStorage, { from: p.yesterday, to: p.today }),
+          );
+          const bytes = latestPerKey(
+            rows,
+            (r) => r.dimensions?.namespaceId ?? "",
+            (r) => r.dimensions?.date ?? "",
+            (r) => r.max?.byteCount,
+          );
+          return bytes / GB;
+        }),
+      ],
+    ];
 
   const resolve = async <K extends string>(
-    entries: [K, Promise<SectionState<number>>][],
+    entries: Array<[K, Promise<SectionState<number>>]>,
   ) =>
     Object.fromEntries(
       await Promise.all(entries.map(async ([k, v]) => [k, await v] as const)),

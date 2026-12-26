@@ -257,7 +257,7 @@ describe("listCodespaces", () => {
   });
 
   it("total_count に届くまでページをたどる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/user/codespaces": (url) => {
         const page = Number(url.searchParams.get("page"));

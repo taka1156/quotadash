@@ -19,7 +19,7 @@ const billing: SectionState<BillingUsageSummary> = {
 };
 
 const panel = (
-  codespaces: SectionState<Codespace[]>,
+  codespaces: SectionState<Array<Codespace>>,
   p: Partial<Parameters<typeof CodespacesPanel>[0]> = {},
 ) =>
   render(
@@ -33,7 +33,7 @@ const panel = (
     />,
   );
 
-const ok = (data: Codespace[]) => ({ status: "ok" as const, data });
+const ok = (data: Array<Codespace>) => ({ status: "ok" as const, data });
 const items = () =>
   screen
     .getAllByRole("link", { name: "開く" })

@@ -16,8 +16,8 @@ import {
 } from "./style.css";
 
 interface Props {
-  favorites: string[];
-  onChange: (favorites: string[]) => void;
+  favorites: Array<string>;
+  onChange: (favorites: Array<string>) => void;
 }
 
 /** 設定の「お気に入り」タブ：PR タブに出すリポジトリを登録する */

@@ -12,7 +12,7 @@ import { GithubError, gh } from "./github";
 export const PULLS_PER_REPO = 10;
 
 /** クエリの repos=owner/a,owner/b を検証して配列にする。不正なら 400 */
-export const parseRepoList = (raw: string | undefined): string[] => {
+export const parseRepoList = (raw: string | undefined): Array<string> => {
   const list = (raw ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -22,7 +22,7 @@ export const parseRepoList = (raw: string | undefined): string[] => {
   if (bad !== undefined) {
     throw new GithubError(400, `リポジトリ名が不正です: ${bad}`);
   }
-  const unique = uniqueRepos(repos as string[]);
+  const unique = uniqueRepos(repos as Array<string>);
   if (unique.length > MAX_FAVORITES) {
     throw new GithubError(
       400,
@@ -49,12 +49,12 @@ interface RawRepo {
   nameWithOwner: string;
   url: string;
   isPrivate: boolean;
-  pullRequests: { totalCount: number; nodes: RawPull[] };
+  pullRequests: { totalCount: number; nodes: Array<RawPull> };
 }
 
 interface GraphqlResponse {
   data?: Record<string, RawRepo | null> | null;
-  errors?: { type?: string; message: string }[];
+  errors?: Array<{ type?: string; message: string }>;
 }
 
 const REVIEW: Record<NonNullable<RawPull["reviewDecision"]>, PullReview> = {
@@ -88,9 +88,9 @@ const FIELDS = `
   }`;
 
 /** リポジトリごとに別名（r0, r1, …）を付けて、1回の GraphQL で全部取る。名前は変数で渡す */
-export const buildQuery = (repos: string[]) => {
+export const buildQuery = (repos: Array<string>) => {
   const vars: Record<string, string> = {};
-  const defs: string[] = [];
+  const defs: Array<string> = [];
   const parts = repos.map((repo, i) => {
     const [owner, name] = repo.split("/");
     vars[`o${i}`] = owner;
@@ -107,8 +107,8 @@ export const buildQuery = (repos: string[]) => {
 /** お気に入りリポジトリのオープンな PR（登録した順） */
 export const listPullRequests = async (
   env: Env,
-  repos: string[],
-): Promise<RepoPulls[]> => {
+  repos: Array<string>,
+): Promise<Array<RepoPulls>> => {
   if (repos.length === 0) {
     return [];
   }
@@ -151,14 +151,14 @@ export const listPullRequests = async (
 // ── 登録するときの候補（自分が見られるリポジトリ） ──
 
 const CANDIDATES_CACHE_MS = 10 * 60_000;
-let candidatesMemo: { repos: string[]; at: number } | null = null;
+let candidatesMemo: { repos: Array<string>; at: number } | null = null;
 
 /** 最近 push された順に最大100件。候補を出すだけなので10分キャッシュ */
-export const listRepoCandidates = async (env: Env): Promise<string[]> => {
+export const listRepoCandidates = async (env: Env): Promise<Array<string>> => {
   if (candidatesMemo && Date.now() - candidatesMemo.at < CANDIDATES_CACHE_MS) {
     return candidatesMemo.repos;
   }
-  const raw = await gh<{ full_name: string; archived: boolean }[]>(
+  const raw = await gh<Array<{ full_name: string; archived: boolean }>>(
     env,
     "/user/repos?sort=pushed&direction=desc&per_page=100",
   );

@@ -14,9 +14,9 @@ import {
 interface Scope {
   service: StatusService;
   /** このパネルに関係するコンポーネントの障害（パネルの帯に出す） */
-  issues: ServiceIssue[];
+  issues: Array<ServiceIssue>;
   /** サービス全体に関係する障害（API など。取得エラーの理由として添える） */
-  common: ServiceIssue[];
+  common: Array<ServiceIssue>;
 }
 
 const ScopeContext = createContext<Scope | null>(null);
@@ -37,7 +37,7 @@ export const IssueStrips = ({
   issues,
 }: {
   service: StatusService;
-  issues: ServiceIssue[];
+  issues: Array<ServiceIssue>;
 }) =>
   issues.length > 0 && (
     <div className={strips}>

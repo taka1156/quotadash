@@ -25,12 +25,12 @@ export const checkServiceStatus = async (env: Env) => {
   }
   const status = await getServiceStatus();
   // Cloudflare のパネルを出していないなら、Cloudflare の障害は知らせない
-  const services: StatusService[] = workersConfigured(env)
+  const services: Array<StatusService> = workersConfigured(env)
     ? ["github", "cloudflare"]
     : ["github"];
 
   for (const service of services) {
-    const fresh: ServiceIssue[] = [];
+    const fresh: Array<ServiceIssue> = [];
     for (const issue of status[service]) {
       if (!(await env.KV.get(issueKey(service, issue)))) {
         fresh.push(issue);

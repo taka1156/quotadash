@@ -19,7 +19,7 @@ const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
 // 2026年11月 = 30日 = 720時間
 const NOV = { year: 2026, month: 11 };
 const summary = (
-  usageItems: BillingUsageItem[],
+  usageItems: Array<BillingUsageItem>,
   timePeriod: BillingUsageSummary["timePeriod"] = NOV,
 ): BillingUsageSummary => ({ timePeriod, usageItems });
 

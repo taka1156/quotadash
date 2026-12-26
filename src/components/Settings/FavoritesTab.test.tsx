@@ -6,11 +6,11 @@ import { FavoritesTab } from "./FavoritesTab";
 vi.mock("@/hooks/usePulls", () => ({ useRepoCandidates: vi.fn() }));
 
 const candidates = (
-  repos: string[] | null = ["me/app", "me/new", "org/lib"],
+  repos: Array<string> | null = ["me/app", "me/new", "org/lib"],
   error: string | null = null,
 ) => vi.mocked(useRepoCandidates).mockReturnValue({ repos, error });
 
-const tab = (favorites: string[] = []) => {
+const tab = (favorites: Array<string> = []) => {
   const onChange = vi.fn();
   render(<FavoritesTab favorites={favorites} onChange={onChange} />);
   return { onChange };

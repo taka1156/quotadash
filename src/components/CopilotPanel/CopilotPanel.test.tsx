@@ -12,7 +12,7 @@ import { CopilotPanel } from "./CopilotPanel";
 vi.mock("recharts", () => import("@/testing/rechartsMock"));
 
 const ok = (
-  usageItems: PremiumRequestItem[],
+  usageItems: Array<PremiumRequestItem>,
 ): SectionState<PremiumRequestUsage> => ({
   status: "ok",
   data: { timePeriod: { year: 2026, month: 11 }, usageItems },

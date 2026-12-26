@@ -24,7 +24,7 @@ export const normalizeRepo = (input: string): string | null => {
 };
 
 /** 大文字小文字を区別せずに重複を除く（最初に出てきた表記を残す） */
-export const uniqueRepos = (repos: readonly string[]) => {
+export const uniqueRepos = (repos: ReadonlyArray<string>) => {
   const seen = new Set<string>();
   return repos.filter((r) => {
     const k = r.toLowerCase();

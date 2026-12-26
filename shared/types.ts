@@ -59,7 +59,7 @@ export interface BillingUsageItem {
 
 export interface BillingUsageSummary {
   timePeriod: { year: number; month?: number };
-  usageItems: BillingUsageItem[];
+  usageItems: Array<BillingUsageItem>;
 }
 
 // Copilot プレミアムリクエスト
@@ -69,7 +69,7 @@ export interface PremiumRequestItem extends BillingUsageItem {
 
 export interface PremiumRequestUsage {
   timePeriod: { year: number; month?: number };
-  usageItems: PremiumRequestItem[];
+  usageItems: Array<PremiumRequestItem>;
 }
 
 // Actions の実行履歴（最近 push された上位リポジトリから集約）
@@ -135,19 +135,19 @@ export interface RepoPulls {
   private: boolean;
   /** オープンな PR の総数（pulls は更新が新しい順に上限まで） */
   totalCount: number;
-  pulls: PullRequest[];
+  pulls: Array<PullRequest>;
 }
 
 // GET /api/pulls?repos=owner/a,owner/b
 export interface PullsResponse {
   /** 登録した順に並ぶ */
-  pulls: SectionState<RepoPulls[]>;
+  pulls: SectionState<Array<RepoPulls>>;
   fetchedAt: string;
 }
 
 // GET /api/repos（お気に入りに登録するときの候補）
 export interface RepoCandidatesResponse {
-  repos: SectionState<string[]>;
+  repos: SectionState<Array<string>>;
 }
 
 // Cloudflare Workers Builds（Git 連携している Worker のビルド）
@@ -178,7 +178,7 @@ export interface WorkerBuild {
 
 export interface WorkersBuildsSummary {
   /** 全 Worker の直近のビルド（新しい順） */
-  builds: WorkerBuild[];
+  builds: Array<WorkerBuild>;
   /** Git 連携している Worker の数 */
   workerCount: number;
   /** 今期のビルド時間（分）。API に使用量がないため、ビルドの所要時間から推定 */
@@ -264,20 +264,20 @@ export interface ServiceIssue {
   component: string;
   status: ComponentStatus;
   /** このコンポーネントに関係する未解決の障害・進行中のメンテナンス */
-  incidents: ServiceIncident[];
+  incidents: Array<ServiceIncident>;
 }
 
 /** 取れなかったときは空（ダッシュボード自体は止めない） */
-export type ServiceStatus = Record<StatusService, ServiceIssue[]>;
+export type ServiceStatus = Record<StatusService, Array<ServiceIssue>>;
 
 // GET /api/dashboard
 export interface DashboardResponse {
   user: GithubUser;
   github: {
-    codespaces: SectionState<Codespace[]>;
+    codespaces: SectionState<Array<Codespace>>;
     /** Codespaces・Actions の使用量（Billing API） */
     billing: SectionState<BillingUsageSummary>;
-    runs: SectionState<WorkflowRun[]>;
+    runs: SectionState<Array<WorkflowRun>>;
     copilot: SectionState<PremiumRequestUsage>;
   };
   cloudflare: {

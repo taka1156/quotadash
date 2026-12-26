@@ -8,7 +8,7 @@ vi.mock("driver.js", () => ({
 }));
 
 /** ツアーで指す要素を並べる（panels は子の数だけパネルを置く） */
-const mount = (targets: string[], panels = 0) => {
+const mount = (targets: Array<string>, panels = 0) => {
   document.body.innerHTML = targets
     .map((t) =>
       t === "panels"
