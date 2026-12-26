@@ -24,9 +24,6 @@ export default defineConfig(({ mode }) => {
       printWidth: 80,
       sortImports: { newlinesBetween: false },
       ignorePatterns: [
-        "dist/**",
-        "dist-pages/**",
-        "coverage/**",
         // 文書は手で整える
         "**/*.md",
       ],
@@ -35,7 +32,6 @@ export default defineConfig(({ mode }) => {
       ],
     },
     lint: {
-      ignorePatterns: ["dist/**", "dist-pages/**", "coverage/**"],
       plugins: [
         "eslint",
         "typescript",
@@ -114,10 +110,7 @@ export default defineConfig(({ mode }) => {
       isPages && stripManifest(),
       mode === "analyze" && visualizer(),
     ]),
-    server: {
-      port: 5173,
-    },
-    build: isPages ? { outDir: "dist-pages", emptyOutDir: true } : undefined,
+    build: isPages ? { outDir: "dist-pages" } : undefined,
     // ベンダー分割はブラウザ向けのビルドだけ（Worker は1ファイルのままでよい）
     environments: {
       client: {
