@@ -92,12 +92,11 @@ const TAIL: Array<Step> = [
 
 /** 開いているタブのツアー。画面にまだない要素（読み込み中のパネルなど）は飛ばす */
 export const tourSteps = (tab: ServiceTab): Array<DriveStep> =>
-  [TABS, ...PANELS[tab], ...TAIL]
-    .filter((s) => document.querySelector(s.element))
-    .map(({ element, title, description }) => ({
-      element,
-      popover: { title, description },
-    }));
+  [TABS, ...PANELS[tab], ...TAIL].flatMap(({ element, title, description }) =>
+    document.querySelector(element)
+      ? [{ element, popover: { title, description } }]
+      : [],
+  );
 
 /** ヘルプボタンから使い方のツアーを始める */
 export const startTour = (tab: ServiceTab) => {
