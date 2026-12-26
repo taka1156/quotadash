@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import cloudflareOxlint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
@@ -31,20 +32,37 @@ export default defineConfig(({ mode }) => {
         { files: ["**/*.jsonc"], options: { trailingComma: "none" } },
       ],
     },
+    // 下にあるものほど優先される。基本は全部エラーにして、例外だけ理由を付けて緩める
     lint: {
-      plugins: [
-        "eslint",
-        "typescript",
-        "unicorn",
-        "oxc",
-        "react",
-        "jsx-a11y",
-        "vitest",
-      ],
+      // 1. Cloudflare プリセット: JS / TS / React の厳しめのルール集（Workers とは無関係）
+      extends: [cloudflareOxlint],
+      env: cloudflareOxlint.env,
+      ignorePatterns: cloudflareOxlint.ignorePatterns,
+
+      // 2. correctness カテゴリ: Oxlint 標準のおすすめ（プリセットが切っているので戻す）
+      categories: { correctness: "error" },
+
+      // 3. jsx-a11y / 4. vitest: プリセットにほぼないので、2 のルールで補う
+      plugins: ["jsx-a11y", "vitest"],
+
+      options: { typeAware: true, typeCheck: true, denyWarnings: true },
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
       rules: {
+        // 3. jsx-a11y の調整
+        // role="status" は output に置き換えず、そのまま使う
+        "jsx-a11y/prefer-tag-over-role": "off",
+
+        // 4. vitest の調整
+        // モックの型は typeCheck で確かめている
+        "vitest/require-mock-type-parameters": "off",
+        // Vitest の expect は第2引数にメッセージを取れる
+        "vitest/valid-expect": ["error", { maxArgs: 2 }],
+
+        // 5. Vite+ 固有ルール
         "vite-plus/prefer-vite-plus-imports": "error",
         "vite-plus/vitest-matcher-types": "error",
+
+        // 6. プロジェクト固有のルール
         curly: "error",
         "prefer-const": "error",
         "prefer-template": "error",
@@ -62,13 +80,9 @@ export default defineConfig(({ mode }) => {
         ],
         // マウント時の取得（effect から fetch して state に入れる）は意図した使い方
         "react/set-state-in-effect": "off",
-        // role="status" は output に置き換えず、そのまま使う
-        "jsx-a11y/prefer-tag-over-role": "off",
-        // モックの型は typeCheck で確かめている
-        "vitest/require-mock-type-parameters": "off",
-        // Vitest の expect は第2引数にメッセージを取れる
-        "vitest/valid-expect": ["error", { maxArgs: 2 }],
       },
+
+      // 6. プロジェクト固有の例外
       overrides: [
         {
           // Fast Refresh の対象にならないファイル
@@ -97,7 +111,6 @@ export default defineConfig(({ mode }) => {
           rules: { "no-undef": "error" },
         },
       ],
-      options: { typeAware: true, typeCheck: true, denyWarnings: true },
     },
     base: isPages ? (process.env.PAGES_BASE ?? "/quotadash/") : "/",
     resolve: { alias },
