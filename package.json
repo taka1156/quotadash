@@ -15,7 +15,6 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "test:coverage": "vp test run --coverage && node scripts/check-condition-coverage.mjs",
-    "typecheck": "tsc -p tsconfig.json && tsc -p server/tsconfig.json",
     "deploy": "vp build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "vapid": "pushforge vapid",
@@ -49,7 +48,6 @@
     "jsdom": "^31.0.1",
     "rollup-plugin-visualizer": "^7.1.1",
     "typescript": "^7.0.2",
-    "vite": "catalog:",
     "vite-plus": "catalog:",
     "wrangler": "^4.156.0"
   },

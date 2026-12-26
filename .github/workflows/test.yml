@@ -27,9 +27,8 @@ jobs:
           run-install: |
             - args: ["--frozen-lockfile"]
 
+      # 書式・lint・型チェック
       - run: vp check
-
-      - run: vp run typecheck
 
       # C0〜C2 のどれかが 100% を下回ると失敗する
       - run: vp run test:coverage

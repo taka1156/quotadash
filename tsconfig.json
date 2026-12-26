@@ -17,5 +17,5 @@
     "jsx": "react-jsx",
     "strict": true
   },
-  "include": ["src", "shared", "vite-env.d.ts"]
+  "include": ["src", "vite-env.d.ts"]
 }

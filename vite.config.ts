@@ -178,7 +178,7 @@ export default defineConfig(({ mode }) => {
         // istanbul は && / || / ?? の各項も分岐として数えるので、
         // 分岐（C1）に加えて条件（C2）の真偽も網羅できているかを確認できる
         provider: "istanbul",
-        include: ["src/**", "server/**/*.ts", "shared/**", "public/sw.js"],
+        include: ["src/**", "server/**/*.ts", "shared/**/*.ts", "public/sw.js"],
         exclude: [
           "**/*.test.{ts,tsx}",
           "**/testing/**",
