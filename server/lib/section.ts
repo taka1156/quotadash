@@ -2,7 +2,8 @@ import type { SectionState } from "../../shared/types";
 import { CloudflareError } from "./cloudflare";
 import { GithubError } from "./github";
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+export const messageOf = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
 
 /**
  * 1項目ぶんの取得を SectionState にする。

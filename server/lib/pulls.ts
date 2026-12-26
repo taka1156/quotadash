@@ -22,7 +22,7 @@ export const parseRepoList = (raw: string | undefined): Array<string> => {
   if (bad !== undefined) {
     throw new GithubError(400, `リポジトリ名が不正です: ${bad}`);
   }
-  const unique = uniqueRepos(repos as Array<string>);
+  const unique = uniqueRepos(repos.filter((r): r is string => r !== null));
   if (unique.length > MAX_FAVORITES) {
     throw new GithubError(
       400,

@@ -43,7 +43,7 @@ import {
   saveSubscription,
   sendToAll,
 } from "./lib/push";
-import { settle, unconfigured } from "./lib/section";
+import { messageOf, settle, unconfigured } from "./lib/section";
 import { getServiceStatus } from "./lib/serviceStatus";
 import { checkServiceStatus } from "./lib/statusNotify";
 import { checkTokenExpiry } from "./lib/tokenNotify";
@@ -149,11 +149,11 @@ api.post("/codespaces/:name/stop", async (c) => {
 
 // ── Web Push ──
 api.get("/push/config", (c) => {
-  // pushEnabled なら VAPID_PUBLIC_KEY は必ず入っている
-  const enabled = pushEnabled(c.env);
+  const { env } = c;
+  const enabled = pushEnabled(env);
   return c.json<PushConfigResponse>({
     enabled,
-    publicKey: enabled ? (c.env.VAPID_PUBLIC_KEY as string) : null,
+    publicKey: enabled ? env.VAPID_PUBLIC_KEY : null,
   });
 });
 
@@ -165,7 +165,7 @@ api.post("/push/subscriptions", async (c) => {
   try {
     sub = parseSubscription(await c.req.json());
   } catch (error) {
-    return c.json<ApiErrorBody>({ error: (error as Error).message }, 400);
+    return c.json<ApiErrorBody>({ error: messageOf(error) }, 400);
   }
   await saveSubscription(c.env, sub);
   return c.json({ ok: true }, 201);

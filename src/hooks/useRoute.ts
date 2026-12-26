@@ -17,6 +17,9 @@ export type Route =
   | { page: "dashboard" }
   | { page: "settings"; section: SettingsSection };
 
+const isSettingsSection = (s: string | undefined): s is SettingsSection =>
+  SETTINGS_SECTIONS.some((x) => x === s);
+
 export const parseRoute = (hash: string): Route => {
   const [page, section] = hash.replace(/^#\/?/, "").split("/");
   if (page !== "settings") {
@@ -24,9 +27,7 @@ export const parseRoute = (hash: string): Route => {
   }
   return {
     page: "settings",
-    section: SETTINGS_SECTIONS.includes(section as SettingsSection)
-      ? (section as SettingsSection)
-      : "plans",
+    section: isSettingsSection(section) ? section : "plans",
   };
 };
 

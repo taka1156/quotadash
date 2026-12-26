@@ -82,7 +82,8 @@ export const CLOUDFLARE_STORAGE_FREE = [
   unit: string;
 }>;
 
-const keys = <T extends object>(o: T) => Object.keys(o) as Array<keyof T>;
+const keys = <T extends object>(o: T) =>
+  Object.keys(o).filter((k): k is Extract<keyof T, string> => k in o);
 export const GITHUB_PLAN_KEYS = keys(GITHUB_PLANS);
 export const WORKERS_PLAN_KEYS = keys(WORKERS_PLANS);
 export const COPILOT_PLAN_KEYS = keys(COPILOT_PLANS);

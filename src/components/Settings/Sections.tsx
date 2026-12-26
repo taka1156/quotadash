@@ -99,7 +99,12 @@ const SelectRow = <T extends string>({
         id={id}
         className={control}
         value={value}
-        onChange={(e) => onChange(e.target.value as T)}
+        onChange={(e) => {
+          const picked = options.find((o) => o.value === e.target.value);
+          if (picked) {
+            onChange(picked.value);
+          }
+        }}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

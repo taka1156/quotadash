@@ -85,6 +85,14 @@ describe("PlansSection", () => {
         .map((o) => o.textContent),
     ).toEqual(["Copilot Free", "Copilot Pro", "Copilot Pro+"]);
   });
+
+  it("選択肢にない値になっても onChange は呼ばない", () => {
+    const { onChange } = plansSection();
+    fireEvent.change(screen.getByLabelText(/^GitHub/), {
+      target: { value: "unknown" },
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 const select = (name: RegExp, value: string) =>

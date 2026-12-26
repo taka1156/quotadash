@@ -4,7 +4,7 @@ import { FavoritesTab } from "@/components/Settings/FavoritesTab";
 import { NotificationsSection } from "@/components/Settings/NotificationsSection";
 import { DebugSection, PlansSection } from "@/components/Settings/Sections";
 import { TokensSection } from "@/components/Settings/TokensSection";
-import { routeHref } from "@/hooks/useRoute";
+import { routeHref, SETTINGS_SECTIONS } from "@/hooks/useRoute";
 import type { SettingsSection } from "@/hooks/useRoute";
 import type { DebugSettings, Settings } from "@/hooks/useSettings";
 import type { ResolvedPlans } from "@/lib/debug";
@@ -58,7 +58,7 @@ export const SettingsPage = ({
 }: Props) => {
   const id = useId();
   // 静的プレビューは通知（Service Worker）を使わない
-  const sections = (Object.keys(LABELS) as Array<SettingsSection>).filter(
+  const sections = SETTINGS_SECTIONS.filter(
     (s) => !(IS_STATIC_PREVIEW && s === "notifications"),
   );
   const current = sections.includes(section) ? section : "plans";

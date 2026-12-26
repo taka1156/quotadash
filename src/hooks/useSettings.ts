@@ -109,7 +109,7 @@ const pick = <T extends string>(
   v: unknown,
   allowed: ReadonlyArray<T>,
   fallback: T,
-): T => (allowed.includes(v as T) ? (v as T) : fallback);
+): T => allowed.find((a) => a === v) ?? fallback;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 

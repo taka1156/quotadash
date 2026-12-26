@@ -65,7 +65,13 @@ describe("parseSubscription", () => {
 
   it.each([
     ["null", null],
+    ["オブジェクトでない", "x"],
+    ["endpoint なし", { keys: sub(endpoint).keys }],
     ["keys なし", { endpoint }],
+    ["keys が null", { endpoint, keys: null }],
+    ["keys がオブジェクトでない", { endpoint, keys: "x" }],
+    ["p256dh なし", { endpoint, keys: { auth: "a" } }],
+    ["auth なし", { endpoint, keys: { p256dh: "a" } }],
     ["endpoint が文字列でない", { ...sub(endpoint), endpoint: 1 }],
     ["長すぎる endpoint", sub(`https://${"a".repeat(2041)}`)],
     ["https でない endpoint", sub("http://push.example.com/abc")],
