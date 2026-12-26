@@ -86,7 +86,7 @@ const fetchIssues = async (service: StatusService) => {
   if (!res.ok) {
     throw new Error(`${STATUS_PAGE[service].name} ${res.status}`);
   }
-  const issues = toIssues(service, (await res.json()) as RawSummary);
+  const issues = toIssues(service, await res.json<RawSummary>());
   cached[service] = { at: Date.now(), issues };
   return issues;
 };

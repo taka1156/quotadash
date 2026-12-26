@@ -38,7 +38,7 @@ const cfFetch = async <T>(token: string, url: string): Promise<Envelope<T>> => {
   });
   let body: Envelope<T> | null = null;
   try {
-    body = (await res.json()) as Envelope<T>;
+    body = await res.json<Envelope<T>>();
   } catch {}
   if (!res.ok || !body?.success) {
     let message = `Cloudflare API ${res.status}`;

@@ -41,7 +41,7 @@ const ghResponse = async (
   if (!res.ok) {
     let message = `GitHub API ${res.status}`;
     try {
-      const body = (await res.json()) as { message?: string };
+      const body = await res.json<{ message?: string }>();
       if (body.message) {
         message += `: ${body.message}`;
       }
@@ -75,9 +75,11 @@ const loadUser = async (env: Env) => {
     return cachedUser;
   }
   const res = await ghResponse(env, "/user");
-  const u = (await res.json()) as Omit<GithubUser, "plan"> & {
-    plan?: { name?: string };
-  };
+  const u = await res.json<
+    Omit<GithubUser, "plan"> & {
+      plan?: { name?: string };
+    }
+  >();
   cachedUser = {
     user: {
       login: u.login,
