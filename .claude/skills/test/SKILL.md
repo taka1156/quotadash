@@ -1,6 +1,6 @@
 ---
 name: test
-description: How to write and fix tests in QuotaDash and meet the coverage requirement (100% for C0–C2). Use when code was added or changed, when pnpm test:coverage fails, or when the user asks to write tests or raise coverage (e.g. 「テストを書いて」「カバレッジを上げて」).
+description: How to write and fix tests in QuotaDash and meet the coverage requirement (100% for C0–C2). Use when code was added or changed, when vp run test:coverage fails, or when the user asks to write tests or raise coverage (e.g. 「テストを書いて」「カバレッジを上げて」).
 ---
 
 # Testing QuotaDash
@@ -19,7 +19,7 @@ CI requires **100% statement (C0), branch (C1) and condition (C2) coverage** in 
    ```
 4. Finally, run everything in the same order as CI
    ```bash
-   pnpm lint && pnpm typecheck && pnpm test:coverage
+   vp check && vp run test:coverage
    ```
 5. If `test:coverage` fails, fix it by following "5. When coverage falls short"
 
@@ -94,7 +94,7 @@ CI requires **100% statement (C0), branch (C1) and condition (C2) coverage** in 
 
 ## 5. When coverage falls short
 
-`pnpm test:coverage` can fail at two stages.
+`vp run test:coverage` can fail at two stages.
 
 ### C0 and C1 (istanbul thresholds)
 
@@ -122,4 +122,4 @@ In the output table, look for files below 100 and their `Uncovered Line #s`. For
 - When you add a field to `DebugSettings` in `useSettings`, add it to both `EMPTY_DEBUG` and `load()`, and to the saved-data round-trip test in `useSettings.test.ts`
 - When you change UI text, also update the tests that query by that text (`getByText`, `name` in `getByRole`)
 - For code that calls `console.log` / `console.error`, silence the output in tests with `vi.spyOn(console, 'log').mockImplementation(() => {})` and, if needed, verify that it was called
-- `vp check` (Oxlint and Oxfmt) also applies to test files. Format with `pnpm lint:fix` before committing
+- `vp check` (format, lint and type check) also applies to test files. Format with `vp check --fix` before committing
