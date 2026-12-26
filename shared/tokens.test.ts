@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { alertText, needsAttention, tokenStatus } from "./tokens";
+import type { TokenKey } from "./tokens";
 
 const now = new Date("2026-11-27T05:00:00Z").getTime();
 const inDays = (d: number) => new Date(now + d * 86_400_000).toISOString();
@@ -99,9 +100,12 @@ describe("needsAttention", () => {
   });
 });
 
-const text = (level: "warn" | "expired" | "invalid", key = "github") =>
+const text = (
+  level: "warn" | "expired" | "invalid",
+  key: TokenKey = "github",
+) =>
   alertText({
-    key: key as "github",
+    key,
     level,
     expiresAt: null,
     daysLeft: 3,

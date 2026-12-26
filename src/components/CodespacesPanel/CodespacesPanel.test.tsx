@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { assert, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BillingUsageSummary, Codespace, SectionState } from "@/lib/types";
 import { ago, codespace, NOW, usageItem } from "@/testing/fixtures";
 import { CodespacesPanel } from "./CodespacesPanel";
@@ -35,9 +35,11 @@ const panel = (
 
 const ok = (data: Array<Codespace>) => ({ status: "ok" as const, data });
 const items = () =>
-  screen
-    .getAllByRole("link", { name: "開く" })
-    .map((a) => a.parentElement?.parentElement as HTMLElement);
+  screen.getAllByRole("link", { name: "開く" }).map((a) => {
+    const item = a.parentElement?.parentElement;
+    assert(item);
+    return item;
+  });
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });

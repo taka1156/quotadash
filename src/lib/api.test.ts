@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { assert, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CSRF_HEADER, CSRF_VALUE } from "../../shared/types";
 import { ApiError, api, SessionExpiredError } from "./api";
 
@@ -15,7 +15,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
-const lastInit = () => fetchMock.mock.calls[0][1] as RequestInit;
+const lastInit = () => {
+  const init = fetchMock.mock.calls[0][1];
+  assert(init);
+  return init;
+};
 
 describe("api", () => {
   it("GET は /api を前に付け、CSRF ヘッダーを付けてリダイレクトを追わない", async () => {
@@ -73,8 +77,8 @@ describe("api", () => {
     fetchMock.mockResolvedValue(json({ error: "x" }, 401));
     const e = await api.get("/dashboard").catch((error: unknown) => error);
     expect(e).toBeInstanceOf(SessionExpiredError);
-    expect(e).toBeInstanceOf(ApiError);
-    expect((e as ApiError).status).toBe(401);
+    assert(e instanceof ApiError);
+    expect(e.status).toBe(401);
   });
 
   it("エラー応答は error の文言とステータスを持つ", async () => {

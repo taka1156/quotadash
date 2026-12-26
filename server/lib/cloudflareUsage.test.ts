@@ -454,7 +454,7 @@ describe("createGql / getCloudflareUsage", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.cloudflare.com/client/v4/graphql");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer cf_token" });
-    expect(JSON.parse(init?.body as string)).toEqual({
+    expect(JSON.parse(String(init?.body))).toEqual({
       query: "query",
       variables: { accountTag: "acc", a: 1 },
     });

@@ -1,5 +1,6 @@
 import {
   afterEach,
+  assert,
   beforeEach,
   describe,
   expect,
@@ -194,7 +195,8 @@ describe("getWorkersBuilds", () => {
     });
     expect(a2).toMatchObject({ startedAt: null, branch: null });
 
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const init = fetchMock.mock.calls[0][1];
+    assert(init);
     expect(init.headers).toMatchObject({ Authorization: "Bearer cf_token" });
   });
 

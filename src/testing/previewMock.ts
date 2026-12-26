@@ -6,10 +6,12 @@
 // （値は globalThis に置くので、読み直しても引き継がれる）
 import { afterEach } from "vite-plus/test";
 
-const g = globalThis as { __staticPreview?: boolean };
+declare global {
+  var __staticPreview: boolean | undefined;
+}
 
 export const setPreview = (on: boolean) => {
-  g.__staticPreview = on;
+  globalThis.__staticPreview = on;
 };
 
 afterEach(() => {
@@ -18,7 +20,7 @@ afterEach(() => {
 
 export const previewModule = {
   get IS_STATIC_PREVIEW() {
-    return g.__staticPreview === true;
+    return globalThis.__staticPreview === true;
   },
   asset: (path: string) => `/base/${path.replace(/^\//, "")}`,
 };

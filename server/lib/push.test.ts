@@ -1,6 +1,7 @@
 import { buildPushHTTPRequest } from "@pushforge/builder";
 import {
   afterEach,
+  assert,
   beforeEach,
   describe,
   expect,
@@ -108,7 +109,9 @@ describe("saveSubscription / deleteSubscription", () => {
     expect(key).toMatch(/^sub:[0-9a-f]{64}$/);
     // endpoint そのものはキーに出さない
     expect(key).not.toContain("push.example.com");
-    expect(JSON.parse(env.KV.store.get(key) as string)).toEqual(s);
+    const stored = env.KV.store.get(key);
+    assert(stored !== undefined);
+    expect(JSON.parse(stored)).toEqual(s);
 
     await deleteSubscription(env, s.endpoint);
     expect(env.KV.store.size).toBe(0);
@@ -154,9 +157,11 @@ describe("sendToAll", () => {
       if (url.endsWith("/throw")) {
         throw new Error("network");
       }
-      const status = { gone: 410, notfound: 404, error: 500 }[
-        url.split("/").at(-1) as string
-      ];
+      const status = new Map([
+        ["gone", 410],
+        ["notfound", 404],
+        ["error", 500],
+      ]).get(String(url.split("/").at(-1)));
       return new Response("x", { status: status ?? 201 });
     });
 

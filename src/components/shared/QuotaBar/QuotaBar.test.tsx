@@ -4,7 +4,7 @@ import { QuotaBar } from "./QuotaBar";
 import { quotaLow, quotaOk } from "./style.css";
 
 const fill = (c: HTMLElement) =>
-  c.querySelector('[aria-hidden="true"] > div') as HTMLElement;
+  c.querySelector<HTMLElement>('[aria-hidden="true"] > div');
 
 describe("QuotaBar", () => {
   it("使用量と割合を出す", () => {
