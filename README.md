@@ -33,7 +33,7 @@ pnpm test:coverage               # カバレッジ付き。C0〜C2 のどれか�
 
 テストのカバレッジは命令（C0）・分岐（C1）・条件（C2）の 100% を保っています。
 
-- C0・C1 は istanbul で測り、`vitest.config.ts` の閾値（100%）で確かめます。`&&` / `||` / `??` の各項が評価されたかも分岐として数えます
+- C0・C1 は istanbul で測り、`vite.config.ts` の `test.coverage` の閾値（100%）で確かめます。`&&` / `||` / `??` の各項が評価されたかも分岐として数えます
 - C2（各条件が真と偽の両方になったか）は istanbul だけでは分からないので、`scripts/check-condition-coverage.mjs` で各項の評価回数から求めて確かめます。値として使われるいちばん右の項（`a || 'fallback'` など）は、式が if・三項演算子の条件になっているときだけ対象にします
 - レポートは `coverage/index.html` に出ます
 
