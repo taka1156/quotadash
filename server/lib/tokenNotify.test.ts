@@ -12,16 +12,16 @@ import { GithubError, getGithubToken } from "./github";
 import { sendToAll } from "./push";
 import { checkTokenExpiry } from "./tokenNotify";
 
-vi.mock("./github", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./github")>()),
+vi.mock(import("./github"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getGithubToken: vi.fn(),
 }));
-vi.mock("./cloudflare", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./cloudflare")>()),
+vi.mock(import("./cloudflare"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getCloudflareToken: vi.fn(),
 }));
-vi.mock("./push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push")>()),
+vi.mock(import("./push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(async () => ({ sent: 1, failed: 0, removed: 0 })),
 }));
 

@@ -16,8 +16,8 @@ vi.mock("@/lib/preview", () =>
   import("@/testing/previewMock").then((m) => m.previewModule),
 );
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
-vi.mock("@/lib/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/api")>()),
+vi.mock(import("@/lib/api"), async (importOriginal) => ({
+  ...(await importOriginal()),
   api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 

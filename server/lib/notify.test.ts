@@ -13,8 +13,8 @@ import { checkForgottenCodespaces, isForgotten, minutesSince } from "./notify";
 import { sendToAll } from "./push";
 
 vi.mock("./github", () => ({ listCodespaces: vi.fn() }));
-vi.mock("./push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push")>()),
+vi.mock(import("./push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(async () => ({ sent: 1, failed: 0, removed: 0 })),
 }));
 

@@ -34,8 +34,8 @@ import { checkTokenExpiry } from "./lib/tokenNotify";
 import { fakeEnv, PUSH_VARS } from "./testing/fakeEnv";
 
 // API を呼ぶ関数だけ差し替える（判定・検証の関数は本物を使う）
-vi.mock("./lib/github", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./lib/github")>()),
+vi.mock(import("./lib/github"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getUser: vi.fn(),
   listCodespaces: vi.fn(),
   getBillingSummary: vi.fn(),
@@ -44,14 +44,14 @@ vi.mock("./lib/github", async (importOriginal) => ({
   listRecentRuns: vi.fn(),
   stopCodespace: vi.fn(),
 }));
-vi.mock("./lib/cloudflare", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./lib/cloudflare")>()),
+vi.mock(import("./lib/cloudflare"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getWorkersBuilds: vi.fn(),
   getCloudflareToken: vi.fn(),
 }));
 vi.mock("./lib/cloudflareUsage", () => ({ getCloudflareUsage: vi.fn() }));
-vi.mock("./lib/pulls", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./lib/pulls")>()),
+vi.mock(import("./lib/pulls"), async (importOriginal) => ({
+  ...(await importOriginal()),
   listPullRequests: vi.fn(),
   listRepoCandidates: vi.fn(),
 }));
@@ -59,8 +59,8 @@ vi.mock("./lib/notify", () => ({ checkForgottenCodespaces: vi.fn() }));
 vi.mock("./lib/tokenNotify", () => ({ checkTokenExpiry: vi.fn() }));
 vi.mock("./lib/statusNotify", () => ({ checkServiceStatus: vi.fn() }));
 vi.mock("./lib/serviceStatus", () => ({ getServiceStatus: vi.fn() }));
-vi.mock("./lib/push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./lib/push")>()),
+vi.mock(import("./lib/push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(),
 }));
 

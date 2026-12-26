@@ -34,12 +34,12 @@ vi.mock("@/lib/preview", () =>
 );
 vi.mock("@/hooks/useDashboard", () => ({ useDashboard: vi.fn() }));
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
-vi.mock("@/lib/tour", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/tour")>()),
+vi.mock(import("@/lib/tour"), async (importOriginal) => ({
+  ...(await importOriginal()),
   startTour: vi.fn(),
 }));
-vi.mock("@/hooks/usePulls", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/usePulls")>()),
+vi.mock(import("@/hooks/usePulls"), async (importOriginal) => ({
+  ...(await importOriginal()),
   usePulls: vi.fn(),
 }));
 
