@@ -10,7 +10,7 @@ if (!container) {
 }
 
 if (!IS_STATIC_PREVIEW && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch((error) => {
+  navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
     console.warn("Service Worker registration failed", error);
   });
 }

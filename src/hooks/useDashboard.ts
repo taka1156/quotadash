@@ -20,7 +20,7 @@ const fetchDashboard = async (): Promise<DashboardResponse> => {
     api.get<DashboardApiResponse>("/dashboard"),
     api
       .get<WorkersBuildsResponse>("/workers-builds")
-      .catch((error): WorkersBuildsResponse => {
+      .catch((error: unknown): WorkersBuildsResponse => {
         if (error instanceof SessionExpiredError) {
           throw error;
         }
