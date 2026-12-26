@@ -101,6 +101,11 @@ export default defineConfig(({ mode }) => {
           rules: { "typescript/no-base-to-string": "off" },
         },
         {
+          // ログは console に出す（Hono の logger に差し替えるまで）
+          files: ["server/**", "src/main.tsx", "scripts/**"],
+          rules: { "no-console": "off" },
+        },
+        {
           // JS は型チェックされないので、未定義の変数は lint で見つける
           files: ["public/**/*.js"],
           env: { serviceworker: true },
