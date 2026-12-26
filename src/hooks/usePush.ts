@@ -21,8 +21,8 @@ const isStandalone = () =>
 
 const urlBase64ToUint8Array = (base64: string) => {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4))
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
+    .replaceAll("-", "+")
+    .replaceAll("_", "/");
   const raw = atob(padded);
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
