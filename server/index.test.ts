@@ -87,8 +87,8 @@ const call = (
     new Request(`http://localhost${path}`, {
       ...rest,
       headers: {
-        ...(csrf ? { [CSRF_HEADER]: CSRF_VALUE } : {}),
-        ...(rest.body ? { "Content-Type": "application/json" } : {}),
+        ...(csrf ? { [CSRF_HEADER]: CSRF_VALUE } : null),
+        ...(rest.body ? { "Content-Type": "application/json" } : null),
         ...rest.headers,
       },
     }),

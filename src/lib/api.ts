@@ -33,7 +33,7 @@ const request = async <T>(path: string, init: ApiRequestInit = {}) => {
     // Access の期限切れはログイン画面への 302 になる。追従すると CORS エラーで原因が分からないので止める
     redirect: "manual",
     headers: {
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(init.body ? { "Content-Type": "application/json" } : null),
       [CSRF_HEADER]: CSRF_VALUE,
       ...init.headers,
     },
