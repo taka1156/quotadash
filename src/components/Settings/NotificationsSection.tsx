@@ -42,7 +42,7 @@ export const NotificationsSection = () => {
             <button
               type="button"
               className={smallBtn}
-              onClick={sendTest}
+              onClick={() => void sendTest()}
               disabled={busy}
             >
               テスト通知
@@ -50,7 +50,7 @@ export const NotificationsSection = () => {
             <button
               type="button"
               className={smallBtn}
-              onClick={unsubscribe}
+              onClick={() => void unsubscribe()}
               disabled={busy}
             >
               通知をオフにする
@@ -66,7 +66,7 @@ export const NotificationsSection = () => {
             <button
               type="button"
               className={smallBtn}
-              onClick={subscribe}
+              onClick={() => void subscribe()}
               disabled={busy}
             >
               通知を有効化

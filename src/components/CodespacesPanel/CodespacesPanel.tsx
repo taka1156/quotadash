@@ -333,7 +333,7 @@ export const CodespacesPanel = ({
                   <button
                     type="button"
                     className={clsx(csBtn, csBtnDanger)}
-                    onClick={() => handleStop(cs)}
+                    onClick={() => void handleStop(cs)}
                     disabled={stopping === cs.name}
                   >
                     {stopping === cs.name ? "停止中…" : "停止"}
