@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   isRepoName,
   MAX_FAVORITES,
@@ -6,7 +7,7 @@ import {
 } from "../../shared/repos";
 import type { PullRequest, PullReview, RepoPulls } from "../../shared/types";
 import type { Env } from "../env";
-import { GithubError, gh } from "./github";
+import { GithubError, gh, ghJson } from "./github";
 
 /** 1リポジトリあたりに返す PR の数（総数は totalCount で別に返す） */
 export const PULLS_PER_REPO = 10;
@@ -32,30 +33,39 @@ export const parseRepoList = (raw: string | undefined): Array<string> => {
   return unique;
 };
 
-interface RawPull {
-  number: number;
-  title: string;
-  url: string;
-  isDraft: boolean;
-  createdAt: string;
-  updatedAt: string;
-  headRefName: string;
-  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
-  author: { login: string } | null;
-  comments: { totalCount: number };
-}
+const RawPullSchema = z.object({
+  number: z.number(),
+  title: z.string(),
+  url: z.string(),
+  isDraft: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  headRefName: z.string(),
+  reviewDecision: z
+    .enum(["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"])
+    .nullable(),
+  author: z.object({ login: z.string() }).nullable(),
+  comments: z.object({ totalCount: z.number() }),
+});
+type RawPull = z.output<typeof RawPullSchema>;
 
-interface RawRepo {
-  nameWithOwner: string;
-  url: string;
-  isPrivate: boolean;
-  pullRequests: { totalCount: number; nodes: Array<RawPull> };
-}
+const RawRepoSchema = z.object({
+  nameWithOwner: z.string(),
+  url: z.string(),
+  isPrivate: z.boolean(),
+  pullRequests: z.object({
+    totalCount: z.number(),
+    nodes: z.array(RawPullSchema),
+  }),
+});
 
-interface GraphqlResponse {
-  data?: Record<string, RawRepo | null> | null;
-  errors?: Array<{ type?: string; message: string }>;
-}
+/** 別名（r0, r1, …）ごとのリポジトリ。見つからないものは null */
+const GraphqlResponseSchema = z.object({
+  data: z.record(z.string(), RawRepoSchema.nullable()).nullish(),
+  errors: z
+    .array(z.object({ type: z.string().optional(), message: z.string() }))
+    .optional(),
+});
 
 const REVIEW: Record<NonNullable<RawPull["reviewDecision"]>, PullReview> = {
   APPROVED: "approved",
@@ -112,7 +122,7 @@ export const listPullRequests = async (
   if (repos.length === 0) {
     return [];
   }
-  const res = await gh<GraphqlResponse>(env, "/graphql", {
+  const res = await ghJson(env, "/graphql", GraphqlResponseSchema, {
     method: "POST",
     body: JSON.stringify(buildQuery(repos)),
   });

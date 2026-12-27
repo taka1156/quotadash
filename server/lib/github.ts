@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type {
   BillingUsageItem,
   BillingUsageSummary,
@@ -51,6 +52,24 @@ const ghResponse = async (
     throw new GithubError(res.status, message);
   }
   return res;
+};
+
+/** 応答の本文を schema で確かめて返す。形が違えば 502 にする */
+export const ghJson = async <S extends z.ZodType>(
+  env: Env,
+  path: string,
+  schema: S,
+  init?: RequestInit,
+): Promise<z.output<S>> => {
+  const res = await ghResponse(env, path, init);
+  const parsed = schema.safeParse(await res.json<unknown>());
+  if (!parsed.success) {
+    throw new GithubError(
+      502,
+      `GitHub API の応答の形が違います: ${path.split("?")[0]}`,
+    );
+  }
+  return parsed.data;
 };
 
 export const gh = async <T>(

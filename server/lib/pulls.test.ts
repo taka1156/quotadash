@@ -242,6 +242,15 @@ describe("listPullRequests", () => {
     });
   });
 
+  it("応答の形が違えば 502", async () => {
+    fetchMock.mockResolvedValue(json({ data: { r0: { url: 1 } } }));
+    const { listPullRequests } = await load();
+    await expect(listPullRequests(env, ["me/app"])).rejects.toMatchObject({
+      status: 502,
+      message: "GitHub API の応答の形が違います: /graphql",
+    });
+  });
+
   it("HTTP のエラーはそのまま投げる", async () => {
     fetchMock.mockResolvedValue(json({ message: "Bad credentials" }, 401));
     const { listPullRequests } = await load();
