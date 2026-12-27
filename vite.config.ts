@@ -39,22 +39,16 @@ export default defineConfig(({ mode }) => {
         "server/gen/**",
         "server/gql/**",
       ],
-
       categories: { correctness: "error" },
-
-      plugins: ["jsx-a11y", "vitest"],
-
+      plugins: ["react", "jsx-a11y", "vitest"],
       options: { typeAware: true, typeCheck: true, denyWarnings: true },
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
       rules: {
         "jsx-a11y/prefer-tag-over-role": "off",
-
         "vitest/require-mock-type-parameters": "off",
         "vitest/valid-expect": ["error", { maxArgs: 2 }],
-
         "vite-plus/prefer-vite-plus-imports": "error",
         "vite-plus/vitest-matcher-types": "error",
-
         "prefer-template": "error",
         "no-unused-vars": [
           "error",
@@ -66,7 +60,6 @@ export default defineConfig(({ mode }) => {
         ],
         "react/set-state-in-effect": "off",
       },
-
       overrides: [
         {
           files: ["**/*.test.tsx", "src/testing/**"],
