@@ -89,7 +89,8 @@ export interface WorkflowRun {
     | "waiting"
     | "requested"
     | "pending"
-    | (string & {});
+    | (string & {})
+    | null;
   conclusion:
     | "success"
     | "failure"

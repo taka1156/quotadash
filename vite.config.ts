@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
       ignorePatterns: [
         // 文書は手で整える
         "**/*.md",
+        // Kubb の生成物は生成したまま置く
+        "server/gen/**",
       ],
       overrides: [
         { files: ["**/*.jsonc"], options: { trailingComma: "none" } },
@@ -38,7 +40,11 @@ export default defineConfig(({ mode }) => {
       // 1. Cloudflare プリセット: JS / TS / React の厳しめのルール集（Workers とは無関係）
       extends: [cloudflareOxlint],
       env: cloudflareOxlint.env,
-      ignorePatterns: cloudflareOxlint.ignorePatterns,
+      ignorePatterns: [
+        ...cloudflareOxlint.ignorePatterns,
+        // Kubb の生成物は生成したまま置く
+        "server/gen/**",
+      ],
 
       // 2. correctness カテゴリ: Oxlint 標準のおすすめ（プリセットが切っているので戻す）
       categories: { correctness: "error" },
@@ -197,6 +203,8 @@ export default defineConfig(({ mode }) => {
           // スタイル定義（vanilla-extract）と型だけのファイル
           "**/*.css.ts",
           "src/lib/types.ts",
+          // Kubb の生成物
+          "server/gen/**",
         ],
         reporter: ["text", "html", "json", "json-summary"],
         thresholds: {

@@ -13,6 +13,15 @@ const load = () => import("./github");
 
 const NOW = new Date("2026-11-27T05:00:00Z");
 const env = fakeEnv();
+
+// GET /user の応答（使うフィールドが仕様どおりそろったもの）
+const userBody = (p: { plan?: { name?: string } } = {}) => ({
+  login: "me",
+  name: null,
+  avatar_url: "https://avatars.example/me",
+  html_url: "https://github.com/me",
+  ...p,
+});
 const fetchMock = vi.fn<typeof fetch>();
 
 type Route = (url: URL, init?: RequestInit) => Response;
@@ -42,7 +51,7 @@ afterEach(() => {
 
 describe("GitHub API の呼び出し", () => {
   it("トークンと必要なヘッダーを付ける", async () => {
-    routes({ "/user": () => json({ login: "me" }) });
+    routes({ "/user": () => json(userBody()) });
     const { getUser } = await load();
     await getUser(env);
     const [url, init] = fetchMock.mock.calls[0];
@@ -90,8 +99,8 @@ describe("getUser", () => {
         json({
           login: "me",
           name: "Me",
-          avatar_url: "a",
-          html_url: "h",
+          avatar_url: "https://avatars.example/me",
+          html_url: "https://github.com/me",
           email: "secret@example.com",
           plan: { name: "pro", space: 1 },
         }),
@@ -100,20 +109,29 @@ describe("getUser", () => {
     expect(await getUser(env)).toEqual({
       login: "me",
       name: "Me",
-      avatar_url: "a",
-      html_url: "h",
+      avatar_url: "https://avatars.example/me",
+      html_url: "https://github.com/me",
       plan: "pro",
     });
   });
 
+  it("応答の形が違えば 502", async () => {
+    routes({ "/user": () => json({ login: "me" }) });
+    const { getUser } = await load();
+    await expect(getUser(env)).rejects.toMatchObject({
+      status: 502,
+      message: "GitHub API の応答の形が違います: /user",
+    });
+  });
+
   it("プランが返らなければ null", async () => {
-    routes({ "/user": () => json({ login: "me", plan: {} }) });
+    routes({ "/user": () => json(userBody({ plan: {} })) });
     const { getUser } = await load();
     expect((await getUser(env)).plan).toBeNull();
   });
 
   it("10分間はキャッシュを使う", async () => {
-    routes({ "/user": () => json({ login: "me" }) });
+    routes({ "/user": () => json(userBody()) });
     const { getUser } = await load();
     await getUser(env);
     vi.setSystemTime(NOW.getTime() + 10 * 60_000 - 1);
@@ -128,7 +146,7 @@ describe("getUser", () => {
 const withExpiration = (value: string | null) =>
   routes({
     "/user": () => {
-      const res = json({ login: "me" });
+      const res = json(userBody());
       if (value !== null) {
         res.headers.set("GitHub-Authentication-Token-Expiration", value);
       }
@@ -186,12 +204,12 @@ const raw = (id: number, p: Record<string, unknown> = {}) => ({
     operating_system: "linux",
   },
   repository: { full_name: "me/repo", html_url: "https://x", id: 9 },
-  created_at: "c",
-  last_used_at: "l",
+  created_at: "2026-11-01T00:00:00Z",
+  last_used_at: "2026-11-02T00:00:00Z",
   location: "EastUs",
-  retention_expires_at: "r",
+  retention_expires_at: "2026-12-01T00:00:00Z",
   idle_timeout_minutes: 30,
-  web_url: "w",
+  web_url: "https://github.com/codespaces/w",
   owner: { login: "me" },
   ...p,
 });
@@ -211,6 +229,7 @@ describe("listCodespaces", () => {
             }),
             raw(2, { git_status: { has_unpushed_changes: true } }),
             raw(3, {
+              display_name: undefined,
               git_status: {},
               machine: null,
               retention_expires_at: undefined,
@@ -235,14 +254,15 @@ describe("listCodespaces", () => {
         storage_in_bytes: 32,
       },
       repository: { full_name: "me/repo", html_url: "https://x" },
-      created_at: "c",
-      last_used_at: "l",
+      created_at: "2026-11-01T00:00:00Z",
+      last_used_at: "2026-11-02T00:00:00Z",
       location: "EastUs",
-      retention_expires_at: "r",
+      retention_expires_at: "2026-12-01T00:00:00Z",
       idle_timeout_minutes: 30,
-      web_url: "w",
+      web_url: "https://github.com/codespaces/w",
       has_unpushed_changes: true,
     });
+    expect(cs[2].display_name).toBeNull();
     expect(cs.map((c) => c.has_unpushed_changes)).toEqual([
       true,
       true,
@@ -581,10 +601,10 @@ const run = (
 
 const repos = () =>
   json([
-    { full_name: "me/a", archived: false },
-    { full_name: "me/old", archived: true },
-    { full_name: "me/off", archived: false, disabled: true },
-    { full_name: "me/b", archived: false },
+    { full_name: "me/a", private: false, archived: false },
+    { full_name: "me/old", private: false, archived: true },
+    { full_name: "me/off", private: false, archived: false, disabled: true },
+    { full_name: "me/b", private: false, archived: false },
   ]);
 
 describe("listRecentRuns", () => {
@@ -619,6 +639,7 @@ describe("listRecentRuns", () => {
     expect(runs[0]).toEqual({
       id: 100,
       repo: "me/b",
+      private: false,
       workflowName: "workflow",
       title: "run 100",
       branch: "main",

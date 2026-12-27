@@ -10,6 +10,16 @@ import type {
   WorkflowRun,
 } from "../../shared/types";
 import type { Env } from "../env";
+import {
+  AiCreditUsageSchema,
+  BillingReportSchema,
+  BillingSummarySchema,
+  CodespacesSchema,
+  PublicReposSchema,
+  UserReposSchema,
+  UserSchema,
+  WorkflowRunsSchema,
+} from "./githubSchemas";
 
 export class GithubError extends Error {
   constructor(
@@ -72,15 +82,6 @@ export const ghJson = async <S extends z.ZodType>(
   return parsed.data;
 };
 
-export const gh = async <T>(
-  env: Env,
-  path: string,
-  init: RequestInit = {},
-): Promise<T> => {
-  const res = await ghResponse(env, path, init);
-  return (res.status === 204 ? null : await res.json()) as T;
-};
-
 // ── ここから下はレスポンスを必要なフィールドだけに絞って返す ──
 
 // login はトークンで固定なので isolate 内でキャッシュ。
@@ -96,11 +97,11 @@ const loadUser = async (env: Env) => {
     return cachedUser;
   }
   const res = await ghResponse(env, "/user");
-  const u = await res.json<
-    Omit<GithubUser, "plan"> & {
-      plan?: { name?: string };
-    }
-  >();
+  const parsed = UserSchema.safeParse(await res.json<unknown>());
+  if (!parsed.success) {
+    throw new GithubError(502, "GitHub API の応答の形が違います: /user");
+  }
+  const u = parsed.data;
   cachedUser = {
     user: {
       login: u.login,
@@ -145,20 +146,15 @@ export const getGithubToken = async (env: Env): Promise<TokenInfo> => ({
   expiresAt: parseTokenExpiration((await loadUser(env)).tokenExpiration),
 });
 
-interface RawCodespace extends Omit<Codespace, "has_unpushed_changes"> {
-  git_status?: {
-    has_uncommitted_changes?: boolean;
-    has_unpushed_changes?: boolean;
-  };
-}
-
 export const listCodespaces = async (env: Env): Promise<Array<Codespace>> => {
-  const all: Array<RawCodespace> = [];
+  const all: Array<z.output<typeof CodespacesSchema>["codespaces"][number]> =
+    [];
   for (let page = 1; page <= 10; page++) {
-    const res = await gh<{
-      codespaces: Array<RawCodespace>;
-      total_count: number;
-    }>(env, `/user/codespaces?per_page=100&page=${page}`);
+    const res = await ghJson(
+      env,
+      `/user/codespaces?per_page=100&page=${page}`,
+      CodespacesSchema,
+    );
     all.push(...res.codespaces);
     if (all.length >= res.total_count || res.codespaces.length === 0) {
       break;
@@ -167,7 +163,7 @@ export const listCodespaces = async (env: Env): Promise<Array<Codespace>> => {
   return all.map((c) => ({
     id: c.id,
     name: c.name,
-    display_name: c.display_name,
+    display_name: c.display_name ?? null,
     state: c.state,
     machine: c.machine
       ? {
@@ -201,7 +197,7 @@ export const stopCodespace = async (env: Env, name: string) => {
   if (!CODESPACE_NAME.test(name)) {
     throw new GithubError(400, "Codespace名が不正です");
   }
-  await gh(env, `/user/codespaces/${name}/stop`, { method: "POST" });
+  await ghResponse(env, `/user/codespaces/${name}/stop`, { method: "POST" });
 };
 
 /** タイムゾーン基準の「今月」 */
@@ -237,9 +233,10 @@ export const getBillingSummary = async (
     year: String(period.year),
     month: String(period.month),
   });
-  const res = await gh<BillingUsageSummary>(
+  const res = await ghJson(
     env,
     `/users/${encodeURIComponent(login)}/settings/billing/usage/summary?${params.toString()}`,
+    BillingSummarySchema,
   );
   const summary = {
     timePeriod: res.timePeriod,
@@ -252,18 +249,6 @@ export const getBillingSummary = async (
 // summary では公開リポジトリの分も gross に入り、割引（discount）で相殺されている。
 // 無料枠の割引と区別できないので、リポジトリ名付きの明細から公開リポジトリの分を除いて集計し直す。
 
-interface RawUsageReportItem {
-  product: string;
-  sku: string;
-  unitType: string;
-  pricePerUnit: number;
-  quantity: number;
-  grossAmount: number;
-  discountAmount: number;
-  netAmount: number;
-  repositoryName?: string;
-}
-
 const isActionsMinutes = (i: { product: string; unitType: string }) =>
   i.product.toLowerCase() === "actions" && i.unitType === "minutes";
 
@@ -273,9 +258,10 @@ const PUBLIC_REPOS_PAGE = 100;
 const listPublicRepos = async (env: Env, login: string) => {
   const names = new Set<string>();
   for (let page = 1; page <= 10; page++) {
-    const repos = await gh<Array<{ full_name: string }>>(
+    const repos = await ghJson(
       env,
       `/users/${encodeURIComponent(login)}/repos?type=owner&per_page=${PUBLIC_REPOS_PAGE}&page=${page}`,
+      PublicReposSchema,
     );
     for (const r of repos) {
       names.add(r.full_name.toLowerCase());
@@ -298,9 +284,10 @@ export const withoutPublicActions = async (
   }
   try {
     const [report, publicRepos] = await Promise.all([
-      gh<{ usageItems?: Array<RawUsageReportItem> }>(
+      ghJson(
         env,
         `/users/${encodeURIComponent(login)}/settings/billing/usage?${params.toString()}`,
+        BillingReportSchema,
       ),
       listPublicRepos(env, login),
     ]);
@@ -360,9 +347,10 @@ export const getPremiumRequests = async (
     year: String(period.year),
     month: String(period.month),
   });
-  const res = await gh<PremiumRequestUsage>(
+  const res = await ghJson(
     env,
     `/users/${encodeURIComponent(login)}/settings/billing/ai_credit/usage?${params.toString()}`,
+    AiCreditUsageSchema,
   );
   return {
     timePeriod: res.timePeriod,
@@ -375,27 +363,8 @@ export const getPremiumRequests = async (
 
 // ── Actions 実行履歴 ──
 
-interface RawRepo {
-  full_name: string;
-  private: boolean;
-  archived: boolean;
-  disabled?: boolean;
-}
-
-interface RawRun {
-  id: number;
-  name: string | null;
-  display_title: string;
-  head_branch: string | null;
-  event: string;
-  status: string;
-  conclusion: string | null;
-  run_number: number;
-  created_at: string;
-  run_started_at?: string | null;
-  updated_at: string;
-  html_url: string;
-}
+type RawRepo = z.output<typeof UserReposSchema>[number];
+type RawRun = z.output<typeof WorkflowRunsSchema>["workflow_runs"][number];
 
 const RUNS_REPO_LIMIT = 15;
 const RUNS_PER_REPO = 5;
@@ -423,9 +392,10 @@ const toRun = (repo: RawRepo, r: RawRun): WorkflowRun => ({
 const fetchRecentRuns = async (env: Env): Promise<Array<WorkflowRun>> => {
   // 最近 push された自分のリポジトリ上位から集める（API に「全リポジトリの実行履歴」はない）
   const repos = (
-    await gh<Array<RawRepo>>(
+    await ghJson(
       env,
       `/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=${RUNS_REPO_LIMIT + 5}`,
+      UserReposSchema,
     )
   )
     .filter((r) => !r.archived && !r.disabled)
@@ -433,9 +403,10 @@ const fetchRecentRuns = async (env: Env): Promise<Array<WorkflowRun>> => {
 
   const results = await Promise.allSettled(
     repos.map(async (repo) => {
-      const res = await gh<{ workflow_runs: Array<RawRun> }>(
+      const res = await ghJson(
         env,
         `/repos/${repo.full_name}/actions/runs?per_page=${RUNS_PER_REPO}&exclude_pull_requests=true`,
+        WorkflowRunsSchema,
       );
       return res.workflow_runs.map((r) => toRun(repo, r));
     }),

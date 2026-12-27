@@ -7,7 +7,8 @@ import {
 } from "../../shared/repos";
 import type { PullRequest, PullReview, RepoPulls } from "../../shared/types";
 import type { Env } from "../env";
-import { GithubError, gh, ghJson } from "./github";
+import { GithubError, ghJson } from "./github";
+import { UserReposSchema } from "./githubSchemas";
 
 /** 1リポジトリあたりに返す PR の数（総数は totalCount で別に返す） */
 export const PULLS_PER_REPO = 10;
@@ -168,9 +169,10 @@ export const listRepoCandidates = async (env: Env): Promise<Array<string>> => {
   if (candidatesMemo && Date.now() - candidatesMemo.at < CANDIDATES_CACHE_MS) {
     return candidatesMemo.repos;
   }
-  const raw = await gh<Array<{ full_name: string; archived: boolean }>>(
+  const raw = await ghJson(
     env,
     "/user/repos?sort=pushed&direction=desc&per_page=100",
+    UserReposSchema,
   );
   const repos = raw
     .filter((r) => !r.archived && isRepoName(r.full_name))
