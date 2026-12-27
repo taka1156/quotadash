@@ -12,7 +12,7 @@
 - 挙動変更と構成変更を同じPRに混ぜない
 - Entity / Repository / UseCase は作らない
 - 生成物は手で編集しない。判断箇所は設定ファイルだけに置く
-- 例外overrideを置かない
+- 境界ルール（no-restricted-imports / no-restricted-globals）に例外overrideを置かない
 - デプロイ単位は1 Workerのまま変えない
 
 ## 目標構成
@@ -166,11 +166,11 @@ quotadash/
 ### やらないこと
 
 - 新しい層や部品の追加
-- 例外overrideの追加
+- 境界ルールへの例外overrideの追加
 
 ### 完了条件
 
 - 境界を越えるimportを書くとlintエラーになる
-- 例外overrideが0件
+- 境界ルールの例外overrideが0件
 - `vp check` / `vp test run` / カバレッジ100% / ビルド / 静的プレビューが通る
 - デプロイ後の画面・API・Cron・通知が従来どおり動く
