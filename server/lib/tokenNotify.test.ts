@@ -50,6 +50,7 @@ describe("checkTokenExpiry", () => {
   it("期限が近いトークンを通知し、1日は同じ状態で通知しない", async () => {
     vi.mocked(getGithubToken).mockResolvedValue({ expiresAt: inDays(5) });
     const env = fakeEnv(PUSH_VARS);
+    const put = vi.spyOn(env.KV, "put");
     await checkTokenExpiry(env);
     expect(sendToAll).toHaveBeenCalledWith(env, {
       title: "API トークンを確認してください",
@@ -57,12 +58,8 @@ describe("checkTokenExpiry", () => {
       url: "/#/settings/tokens",
       tag: "token-github",
     });
-    expect(env.KV.puts).toEqual([
-      {
-        key: "token-notified:github:warn",
-        value: "1",
-        options: { expirationTtl: 86_280 },
-      },
+    expect(put.mock.calls).toEqual([
+      ["token-notified:github:warn", "1", { expirationTtl: 86_280 }],
     ]);
 
     await checkTokenExpiry(env);

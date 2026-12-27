@@ -181,6 +181,7 @@ export default defineConfig(({ mode }) => {
           test: {
             name: "server",
             include: ["server/**/*.test.ts", "shared/**/*.test.ts"],
+            setupFiles: ["./server/testing/setup.ts"],
           },
         },
         {

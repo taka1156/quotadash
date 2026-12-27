@@ -1,4 +1,9 @@
 import {
+  createExecutionContext,
+  createScheduledController,
+  waitOnExecutionContext,
+} from "cloudflare:test";
+import {
   afterEach,
   beforeEach,
   describe,
@@ -31,7 +36,7 @@ import { sendToAll } from "./lib/push";
 import { getServiceStatus } from "./lib/serviceStatus";
 import { checkServiceStatus } from "./lib/statusNotify";
 import { checkTokenExpiry } from "./lib/tokenNotify";
-import { fakeEnv, PUSH_VARS } from "./testing/fakeEnv";
+import { fakeEnv, kvKeys, PUSH_VARS } from "./testing/fakeEnv";
 
 // API を呼ぶ関数だけ差し替える（判定・検証の関数は本物を使う）
 vi.mock(import("./lib/github"), async (importOriginal) => ({
@@ -93,7 +98,7 @@ const call = (
       },
     }),
     env,
-    {} as ExecutionContext,
+    createExecutionContext(),
   );
 };
 
@@ -115,7 +120,7 @@ describe("共通", () => {
     const res = await worker.fetch(
       new Request("https://dash.example.com/api/push/config"),
       fakeEnv(),
-      {} as ExecutionContext,
+      createExecutionContext(),
     );
     expect(res.status).toBe(500);
   });
@@ -479,7 +484,10 @@ describe("Web Push", () => {
       env,
     );
     expect(res.status).toBe(201);
-    expect([...env.KV.store.values()]).toEqual([JSON.stringify(sub)]);
+    const keys = await kvKeys(env.KV);
+    expect(await Promise.all(keys.map((k) => env.KV.get(k)))).toEqual([
+      JSON.stringify(sub),
+    ]);
 
     const del = await call(
       "/api/push/subscriptions",
@@ -487,7 +495,7 @@ describe("Web Push", () => {
       env,
     );
     expect(del.status).toBe(200);
-    expect(env.KV.store.size).toBe(0);
+    expect(await kvKeys(env.KV)).toEqual([]);
   });
 
   it("不正な購読情報は 400", async () => {
@@ -538,12 +546,16 @@ describe("Web Push", () => {
 });
 
 const run = async () => {
-  const waitUntil = vi.fn();
   const env = fakeEnv();
-  await worker.scheduled({} as ScheduledController, env, {
-    waitUntil,
-  } as unknown as ExecutionContext);
-  await waitUntil.mock.calls[0][0];
+  const ctx = createExecutionContext();
+  const waitUntil = vi.spyOn(ctx, "waitUntil");
+  await worker.scheduled(
+    createScheduledController({ cron: "*/15 * * * *" }),
+    env,
+    ctx,
+  );
+  expect(waitUntil).toHaveBeenCalledTimes(1);
+  await waitOnExecutionContext(ctx);
   return env;
 };
 
