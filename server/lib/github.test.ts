@@ -594,7 +594,85 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
       item("actions_linux"),
       codespaces,
     ]);
-    expect(warn).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "actions usage report failed",
+      expect.stringContaining("GitHub API 403"),
+    );
+    warn.mockRestore();
+  });
+
+  it("小数の明細があっても公開リポジトリ分は合算せず、private 分だけを数える", async () => {
+    routes({
+      "/users/me/settings/billing/usage/summary": summary,
+      "/users/me/settings/billing/usage": () =>
+        json({
+          usageItems: [
+            line({ repositoryName: "me/pub", quantity: 1200.5 }),
+            line({ quantity: 12.5 }),
+            line({ repositoryName: "me/other-private", quantity: 7.25 }),
+            line({ unitType: "gigabyte-hours", quantity: 0.0123 }),
+          ],
+        }),
+      "/users/me/repos": () => json([{ full_name: "me/pub" }]),
+    });
+    const { getBillingSummary } = await load();
+    expect((await getBillingSummary(env, "me", p)).usageItems).toEqual([
+      codespaces,
+      {
+        product: "Actions",
+        sku: "actions_linux",
+        unitType: "minutes",
+        pricePerUnit: 0.006,
+        grossQuantity: 19.75,
+        grossAmount: expect.closeTo(1.2),
+        discountQuantity: 19.75,
+        discountAmount: expect.closeTo(1.2),
+        netQuantity: 0,
+        netAmount: 0,
+      },
+    ]);
+  });
+
+  it("明細の形が違えば、失敗した箇所をログに出して summary のまま返す", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    routes({
+      "/users/me/settings/billing/usage/summary": summary,
+      "/users/me/settings/billing/usage": () =>
+        json({ usageItems: [line({}), { ...line({}), quantity: "x" }] }),
+      "/users/me/repos": () => json([]),
+    });
+    const { getBillingSummary } = await load();
+    expect((await getBillingSummary(env, "me", p)).usageItems).toEqual([
+      item("actions_linux"),
+      codespaces,
+    ]);
+    expect(warn).toHaveBeenCalledWith(
+      "actions usage report failed",
+      expect.stringMatching(
+        /応答の形が違います: \/users\/me\/settings\/billing\/usage\n[\s\S]*usageItems\[1\]\.quantity/,
+      ),
+    );
+    warn.mockRestore();
+  });
+
+  it("通信そのものが失敗しても summary のまま返す", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    routes({
+      "/users/me/settings/billing/usage/summary": summary,
+      "/users/me/settings/billing/usage": () => {
+        throw new TypeError("network down");
+      },
+      "/users/me/repos": () => json([]),
+    });
+    const { getBillingSummary } = await load();
+    expect((await getBillingSummary(env, "me", p)).usageItems).toEqual([
+      item("actions_linux"),
+      codespaces,
+    ]);
+    expect(warn).toHaveBeenCalledWith(
+      "actions usage report failed",
+      "TypeError: network down",
+    );
     warn.mockRestore();
   });
 });
