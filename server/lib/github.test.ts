@@ -601,14 +601,15 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
     warn.mockRestore();
   });
 
-  it("明細の数量が小数でも公開リポジトリの無料分を除く", async () => {
+  it("小数の明細があっても公開リポジトリ分は合算せず、private 分だけを数える", async () => {
     routes({
       "/users/me/settings/billing/usage/summary": summary,
       "/users/me/settings/billing/usage": () =>
         json({
           usageItems: [
-            line({ repositoryName: "me/pub", quantity: 1200 }),
+            line({ repositoryName: "me/pub", quantity: 1200.5 }),
             line({ quantity: 12.5 }),
+            line({ repositoryName: "me/other-private", quantity: 7.25 }),
             line({ unitType: "gigabyte-hours", quantity: 0.0123 }),
           ],
         }),
@@ -617,7 +618,18 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
     const { getBillingSummary } = await load();
     expect((await getBillingSummary(env, "me", p)).usageItems).toEqual([
       codespaces,
-      expect.objectContaining({ sku: "actions_linux", grossQuantity: 12.5 }),
+      {
+        product: "Actions",
+        sku: "actions_linux",
+        unitType: "minutes",
+        pricePerUnit: 0.006,
+        grossQuantity: 19.75,
+        grossAmount: expect.closeTo(1.2),
+        discountQuantity: 19.75,
+        discountAmount: expect.closeTo(1.2),
+        netQuantity: 0,
+        netAmount: 0,
+      },
     ]);
   });
 
