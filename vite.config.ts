@@ -29,8 +29,9 @@ export default defineConfig(({ mode }) => {
       ignorePatterns: [
         // 文書は手で整える
         "**/*.md",
-        // Kubb の生成物は生成したまま置く
+        // Kubb・graphql-codegen の生成物は生成したまま置く
         "server/gen/**",
+        "server/gql/**",
       ],
       overrides: [
         { files: ["**/*.jsonc"], options: { trailingComma: "none" } },
@@ -43,8 +44,9 @@ export default defineConfig(({ mode }) => {
       env: cloudflareOxlint.env,
       ignorePatterns: [
         ...cloudflareOxlint.ignorePatterns,
-        // Kubb の生成物は生成したまま置く
+        // Kubb・graphql-codegen の生成物は生成したまま置く
         "server/gen/**",
+        "server/gql/**",
       ],
 
       // 2. correctness カテゴリ: Oxlint 標準のおすすめ（プリセットが切っているので戻す）
@@ -208,8 +210,9 @@ export default defineConfig(({ mode }) => {
           // スタイル定義（vanilla-extract）と型だけのファイル
           "**/*.css.ts",
           "src/lib/types.ts",
-          // Kubb の生成物
+          // Kubb・graphql-codegen の生成物
           "server/gen/**",
+          "server/gql/**",
         ],
         reporter: ["text", "html", "json", "json-summary"],
         thresholds: {
