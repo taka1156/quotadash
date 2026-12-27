@@ -1,7 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // Service Worker のグローバル（self）を差し替えて sw.js を読み込み、登録されたハンドラを直接呼ぶ
-type Handler = (event: Record<string, unknown>) => void;
+// ハンドラはテストが作ったイベントをそのまま受け取るので、中身の型は見ない
+type Handler = (event: object) => void;
+
+/** sw.js が読む navigator のうち、アプリのバッジ */
+interface SwNavigator {
+  setAppBadge?: (count: number) => Promise<void>;
+  clearAppBadge?: () => Promise<void>;
+}
+const noBadge: SwNavigator = {};
+
+/** テストで渡すイベントの中身（push の data と notificationclick の notification） */
+interface EventInit {
+  data?: ReturnType<typeof pushData> | null;
+  notification?: { close: () => void; data: unknown };
+}
 
 const handlers: Record<string, Handler> = {};
 const sw = {
@@ -16,11 +30,11 @@ const sw = {
   },
   registration: { showNotification: vi.fn(async () => {}) },
   location: { origin: "https://dash.example.com" },
-  navigator: {} as Record<string, unknown>,
+  navigator: noBadge,
 };
 
 /** waitUntil に渡された Promise を待てるイベント */
-const event = (p: Record<string, unknown> = {}) => {
+const event = (p: EventInit = {}) => {
   let waited: Promise<unknown> = Promise.resolve();
   return {
     ...p,
@@ -51,7 +65,7 @@ beforeEach(async () => {
   ]) {
     f.mockClear();
   }
-  sw.navigator = {};
+  sw.navigator = noBadge;
   vi.stubGlobal("self", sw);
   vi.resetModules();
   // @ts-expect-error Service Worker は import / export のないスクリプトなので型がない
@@ -161,7 +175,7 @@ describe("sw.js", () => {
       });
 
       it("Badging API がなければ何もしない", async () => {
-        sw.navigator = {};
+        sw.navigator = noBadge;
         const e = event({ data: pushData({ badge: 3 }) });
         handlers.push(e);
         await e.done();
