@@ -18,7 +18,7 @@ vi.mock("@/lib/preview", () =>
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
 vi.mock(import("@/lib/api"), async (importOriginal) => ({
   ...(await importOriginal()),
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  api: { ...(await importOriginal()).api, repos: vi.fn() },
 }));
 
 const base: Settings = {
@@ -123,7 +123,9 @@ describe("SettingsPage", () => {
   });
 
   it("項目を切り替えて中身を出す", async () => {
-    vi.mocked(api.get).mockResolvedValue({ repos: { status: "ok", data: [] } });
+    vi.mocked(api.repos).mockResolvedValue({
+      repos: { status: "ok", data: [] },
+    });
     const { onSection, onChange } = page({
       settings: { favorites: ["me/app"] },
     });

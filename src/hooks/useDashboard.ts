@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, SessionExpiredError } from "@/lib/api";
 import { IS_STATIC_PREVIEW } from "@/lib/preview";
-import type {
-  DashboardApiResponse,
-  DashboardResponse,
-  WorkersBuildsResponse,
-} from "@/lib/types";
+import type { DashboardResponse, WorkersBuildsResponse } from "@/lib/types";
 
 const REFRESH_MS = 60_000;
 
@@ -17,15 +13,13 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 const fetchDashboard = async (): Promise<DashboardResponse> => {
   const [dashboard, workers] = await Promise.all([
-    api.get<DashboardApiResponse>("/dashboard"),
-    api
-      .get<WorkersBuildsResponse>("/workers-builds")
-      .catch((error: unknown): WorkersBuildsResponse => {
-        if (error instanceof SessionExpiredError) {
-          throw error;
-        }
-        return { builds: { status: "error", message: messageOf(error) } };
-      }),
+    api.dashboard(),
+    api.workersBuilds().catch((error: unknown): WorkersBuildsResponse => {
+      if (error instanceof SessionExpiredError) {
+        throw error;
+      }
+      return { builds: { status: "error", message: messageOf(error) } };
+    }),
   ]);
   return {
     ...dashboard,
@@ -84,7 +78,7 @@ export const useDashboard = () => {
       if (IS_STATIC_PREVIEW) {
         throw new Error("静的プレビューでは停止できません");
       }
-      await api.post(`/codespaces/${encodeURIComponent(name)}/stop`);
+      await api.stopCodespace(name);
       // 停止処理は数秒かかるので少し待ってから再取得
       setTimeout(fetchAll, 3000);
     },

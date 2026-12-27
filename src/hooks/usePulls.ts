@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { IS_STATIC_PREVIEW } from "@/lib/preview";
-import type { PullsResponse, RepoCandidatesResponse } from "@/lib/types";
+import type { PullsResponse } from "@/lib/types";
 
 const REFRESH_MS = 60_000;
 
@@ -30,9 +30,7 @@ export const usePulls = (repos: ReadonlyArray<string>) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<PullsResponse>(
-        `/pulls?repos=${encodeURIComponent(key)}`,
-      );
+      const res = await api.pulls(key);
       if (id === latest.current) {
         setData(res);
       }
@@ -94,7 +92,7 @@ export const useRepoCandidates = (enabled: boolean) => {
     }
     started.current = true;
     api
-      .get<RepoCandidatesResponse>("/repos")
+      .repos()
       .then((res) => {
         if (res.repos.status === "ok") {
           setRepos(res.repos.data);

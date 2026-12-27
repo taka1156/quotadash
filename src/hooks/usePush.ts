@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { PushConfigResponse } from "@/lib/types";
 
 export type PushStatus =
   | "loading"
@@ -42,7 +41,7 @@ export const usePush = () => {
       return;
     }
     try {
-      const config = await api.get<PushConfigResponse>("/push/config");
+      const config = await api.pushConfig();
       if (!config.enabled) {
         setStatus("disabled");
         return;
@@ -72,7 +71,7 @@ export const usePush = () => {
         setStatus(permission === "denied" ? "denied" : "off");
         return;
       }
-      const { publicKey } = await api.get<PushConfigResponse>("/push/config");
+      const { publicKey } = await api.pushConfig();
       if (!publicKey) {
         setStatus("disabled");
         return;
@@ -84,7 +83,7 @@ export const usePush = () => {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         }));
-      await api.post("/push/subscriptions", sub.toJSON());
+      await api.subscribe(sub.toJSON());
       setStatus("on");
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : String(error_));
@@ -100,7 +99,7 @@ export const usePush = () => {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
-        await api.delete("/push/subscriptions", { endpoint: sub.endpoint });
+        await api.unsubscribe(sub.endpoint);
         await sub.unsubscribe();
       }
       setStatus("off");
@@ -115,7 +114,7 @@ export const usePush = () => {
     setBusy(true);
     setError(null);
     try {
-      await api.post("/push/test");
+      await api.sendTest();
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : String(error_));
     } finally {

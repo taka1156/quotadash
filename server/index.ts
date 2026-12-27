@@ -153,7 +153,7 @@ const routes = api
       const parsed = PullsQuerySchema.safeParse(value);
       return parsed.success
         ? parsed.data
-        : c.json<ApiErrorBody>({ error: "repos が不正です" }, 400);
+        : c.json({ error: "repos が不正です" } satisfies ApiErrorBody, 400);
     }),
     async (c) => {
       const repos = parseRepoList(c.req.valid("query").repos);
@@ -195,7 +195,7 @@ const routes = api
       try {
         return parseSubscription(value);
       } catch (error) {
-        return c.json<ApiErrorBody>({ error: messageOf(error) }, 400);
+        return c.json({ error: messageOf(error) } satisfies ApiErrorBody, 400);
       }
     }),
     async (c) => {
@@ -210,7 +210,7 @@ const routes = api
       const parsed = DeleteSubscriptionSchema.safeParse(value);
       return parsed.success
         ? parsed.data
-        : c.json<ApiErrorBody>({ error: "endpoint が必要です" }, 400);
+        : c.json({ error: "endpoint が必要です" } satisfies ApiErrorBody, 400);
     }),
     async (c) => {
       await deleteSubscription(c.env, c.req.valid("json").endpoint);

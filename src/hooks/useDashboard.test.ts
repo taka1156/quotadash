@@ -18,29 +18,27 @@ vi.mock("@/lib/preview", () =>
 );
 vi.mock(import("@/lib/api"), async (importOriginal) => ({
   ...(await importOriginal()),
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  api: {
+    ...(await importOriginal()).api,
+    dashboard: vi.fn(),
+    workersBuilds: vi.fn(),
+    stopCodespace: vi.fn(),
+  },
 }));
 
-const get = vi.mocked(api.get);
-const post = vi.mocked(api.post);
+const dash = vi.mocked(api.dashboard);
+const builds = vi.mocked(api.workersBuilds);
+const stop = vi.mocked(api.stopCodespace);
 
-/**
- * /dashboard と /workers-builds に、まとめると d になる応答を返す。
- * 呼ばれる順は /dashboard → /workers-builds なので、mock…Once は /dashboard に効く
- */
+/** /dashboard と /workers-builds に、まとめると d になる応答を返す */
 const serve = (d: DashboardResponse) => {
-  get.mockImplementation(async (path: string) => {
-    if (path === "/workers-builds") {
-      return { builds: d.cloudflare.builds };
-    }
-    const { builds: _, ...cloudflare } = d.cloudflare;
-    return { ...d, cloudflare };
-  });
+  const { builds: workers, ...cloudflare } = d.cloudflare;
+  dash.mockImplementation(async () => ({ ...d, cloudflare }));
+  builds.mockImplementation(async () => ({ builds: workers }));
 };
 
 /** /dashboard を取りに行った回数 */
-const dashboardCalls = () =>
-  get.mock.calls.filter(([path]) => path === "/dashboard").length;
+const dashboardCalls = () => dash.mock.calls.length;
 
 /** Promise の解決を待つ */
 const flush = () => act(async () => {});
@@ -56,8 +54,9 @@ const badge = { set: vi.fn(), clear: vi.fn() };
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
-  get.mockReset();
-  post.mockReset();
+  dash.mockReset();
+  builds.mockReset();
+  stop.mockReset();
   serve(dashboard());
   setHidden(false);
   badge.set.mockReset().mockResolvedValue(undefined);
@@ -87,8 +86,8 @@ describe("useDashboard", () => {
     expect(result.current.loading).toBe(true);
     expect(result.current.lastFetched).toBeNull();
     await flush();
-    expect(get).toHaveBeenCalledWith("/dashboard");
-    expect(get).toHaveBeenCalledWith("/workers-builds");
+    expect(dash).toHaveBeenCalled();
+    expect(builds).toHaveBeenCalled();
     expect(result.current).toMatchObject({
       loading: false,
       error: null,
@@ -136,7 +135,7 @@ describe("useDashboard", () => {
   });
 
   it("取得中に呼ばれたら、終わってからもう1回だけ取る", async () => {
-    get.mockImplementationOnce(
+    dash.mockImplementationOnce(
       () =>
         new Promise((r) => {
           resolve = r;
@@ -150,7 +149,7 @@ describe("useDashboard", () => {
     expect(dashboardCalls()).toBe(1);
 
     const second = dashboard({ notifyAfterMin: 5 });
-    get.mockResolvedValueOnce(second);
+    dash.mockResolvedValueOnce(second);
     await act(async () => resolve(dashboard()));
     expect(dashboardCalls()).toBe(2);
     expect(result.current.data).toEqual(second);
@@ -161,7 +160,7 @@ describe("useDashboard", () => {
     [new Error("GitHub API 502"), "GitHub API 502"],
     ["raw", "raw"],
   ])("失敗したらエラーの文言を持つ（%s）", async (err, text) => {
-    get.mockRejectedValueOnce(err);
+    dash.mockRejectedValueOnce(err);
     const { result } = renderHook(() => useDashboard());
     await flush();
     expect(result.current).toMatchObject({
@@ -176,7 +175,7 @@ describe("useDashboard", () => {
   });
 
   it("セッション切れを区別する", async () => {
-    get.mockRejectedValueOnce(new SessionExpiredError());
+    dash.mockRejectedValueOnce(new SessionExpiredError());
     const { result } = renderHook(() => useDashboard());
     await flush();
     expect(result.current.sessionExpired).toBe(true);
@@ -189,13 +188,7 @@ describe("useDashboard", () => {
   ])(
     "Workers Builds だけ取れなければ、そのパネルだけエラーにする（%s）",
     async (err, text) => {
-      get.mockImplementation(async (path: string) => {
-        if (path === "/workers-builds") {
-          throw err;
-        }
-        const { builds: _, ...cloudflare } = dashboard().cloudflare;
-        return { ...dashboard(), cloudflare };
-      });
+      builds.mockRejectedValue(err);
       const { result } = renderHook(() => useDashboard());
       await flush();
       expect(result.current.error).toBeNull();
@@ -208,12 +201,7 @@ describe("useDashboard", () => {
   );
 
   it("Workers Builds でセッション切れになったら全体をセッション切れにする", async () => {
-    get.mockImplementation(async (path: string) => {
-      if (path === "/workers-builds") {
-        throw new SessionExpiredError();
-      }
-      return dashboard();
-    });
+    builds.mockRejectedValue(new SessionExpiredError());
     const { result } = renderHook(() => useDashboard());
     await flush();
     expect(result.current.sessionExpired).toBe(true);
@@ -224,7 +212,7 @@ describe("useDashboard", () => {
     const { result } = renderHook(() => useDashboard());
     await flush();
     await act(() => result.current.stopCodespace("a b"));
-    expect(post).toHaveBeenCalledWith("/codespaces/a%20b/stop");
+    expect(stop).toHaveBeenCalledWith("a b");
     expect(dashboardCalls()).toBe(1);
     await act(() => vi.advanceTimersByTimeAsync(3000));
     expect(dashboardCalls()).toBe(2);
@@ -298,7 +286,7 @@ describe("useDashboard", () => {
     it("取得しない", async () => {
       const { result } = renderHook(() => useDashboard());
       await flush();
-      expect(get).not.toHaveBeenCalled();
+      expect(dash).not.toHaveBeenCalled();
       expect(result.current.data).toBeNull();
     });
 
@@ -307,7 +295,7 @@ describe("useDashboard", () => {
       await expect(result.current.stopCodespace("x")).rejects.toThrow(
         "静的プレビューでは停止できません",
       );
-      expect(post).not.toHaveBeenCalled();
+      expect(stop).not.toHaveBeenCalled();
     });
   });
 });
