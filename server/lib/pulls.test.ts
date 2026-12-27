@@ -7,6 +7,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { fakeEnv, json } from "../testing/fakeEnv";
+import type { RawPull } from "./pulls";
 
 // listRepoCandidates はモジュール内にキャッシュを持つので、テストごとに読み直す
 const load = () => import("./pulls");
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const rawPull = (p: Record<string, unknown> = {}) => ({
+const rawPull = (p: Partial<RawPull> = {}): RawPull => ({
   number: 12,
   title: "feat: PR タブ",
   url: "https://github.com/me/app/pull/12",

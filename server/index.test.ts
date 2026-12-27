@@ -12,6 +12,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { CSRF_HEADER, CSRF_VALUE } from "../shared/types";
+import type { DashboardApiResponse } from "../shared/types";
 import type { Env } from "./env";
 import worker from "./index";
 import {
@@ -253,11 +254,7 @@ describe("GET /api/dashboard", () => {
       {},
       fakeEnv({ CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a" }),
     );
-    const body = await res.json<{
-      cloudflare: Record<string, { status: string }>;
-      tokens: Record<string, unknown>;
-      notifyAfterMin: number;
-    }>();
+    const body = await res.json<DashboardApiResponse>();
     expect(body.tokens.cloudflare).toEqual({
       status: "forbidden",
       permission: "トークンの再発行",

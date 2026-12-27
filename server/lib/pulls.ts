@@ -48,7 +48,7 @@ const RawPullSchema = z.object({
   author: z.object({ login: z.string() }).nullable(),
   comments: z.object({ totalCount: z.number() }),
 });
-type RawPull = z.output<typeof RawPullSchema>;
+export type RawPull = z.output<typeof RawPullSchema>;
 
 const RawRepoSchema = z.object({
   nameWithOwner: z.string(),

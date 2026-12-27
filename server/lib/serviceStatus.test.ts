@@ -8,6 +8,7 @@ import {
 } from "vite-plus/test";
 import type { ComponentStatus } from "../../shared/types";
 import { json } from "../testing/fakeEnv";
+import type { RawComponent } from "./serviceStatus";
 
 // 5分のキャッシュをモジュール内に持つので、テストごとに読み直す
 const load = () => import("./serviceStatus");
@@ -19,8 +20,8 @@ const component = (
   id: string,
   name: string,
   status: "operational" | ComponentStatus,
-  p: Record<string, unknown> = {},
-) => ({ id, name, status, ...p });
+  p: Partial<RawComponent> = {},
+): RawComponent => ({ id, name, status, ...p });
 
 // 呼ばれるたびに新しい Response を返す（本文は1回しか読めないので）
 const summaries = (r: {

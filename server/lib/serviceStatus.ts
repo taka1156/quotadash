@@ -12,7 +12,7 @@ import type {
 const USER_AGENT = "quotadash (+https://github.com/taka1156/quotadash)";
 const CACHE_MS = 5 * 60_000;
 
-interface RawComponent {
+export interface RawComponent {
   id: string;
   name: string;
   status: "operational" | ComponentStatus;

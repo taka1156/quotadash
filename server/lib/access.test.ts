@@ -51,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const token = (p: Record<string, unknown> = {}) =>
+const token = (p: Partial<Parameters<typeof Jwt.sign>[0]> = {}) =>
   Jwt.sign(
     {
       iss: `https://${TEAM}`,

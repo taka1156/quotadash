@@ -6,7 +6,24 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import type { z } from "zod";
 import { fakeEnv, json } from "../testing/fakeEnv";
+import type {
+  BillingReportSchema,
+  BillingSummarySchema,
+  CodespacesSchema,
+  WorkflowRunsSchema,
+} from "./githubSchemas";
+
+// 仮データの上書きは GitHub の応答のスキーマ（Kubb の生成から絞ったもの）に合わせる
+type RawCodespace = z.input<typeof CodespacesSchema>["codespaces"][number];
+type SummaryItem = NonNullable<
+  z.input<typeof BillingSummarySchema>["usageItems"]
+>[number];
+type ReportItem = NonNullable<
+  z.input<typeof BillingReportSchema>["usageItems"]
+>[number];
+type RawRun = z.input<typeof WorkflowRunsSchema>["workflow_runs"][number];
 
 // getUser・listRecentRuns はモジュール内にキャッシュを持つので、テストごとに読み直す
 const load = () => import("./github");
@@ -193,7 +210,7 @@ describe("トークンの期限", () => {
   );
 });
 
-const raw = (id: number, p: Record<string, unknown> = {}) => ({
+const raw = (id: number, p: Partial<RawCodespace> = {}) => ({
   id,
   name: `cs-${id}`,
   display_name: `CS ${id}`,
@@ -416,7 +433,7 @@ describe("getBillingSummary / getPremiumRequests", () => {
   });
 });
 
-const item = (sku: string, p: Record<string, unknown> = {}) => ({
+const item = (sku: string, p: Partial<SummaryItem> = {}) => ({
   product: "actions",
   sku,
   unitType: "minutes",
@@ -430,7 +447,7 @@ const item = (sku: string, p: Record<string, unknown> = {}) => ({
   ...p,
 });
 
-const line = (p: Record<string, unknown>) => ({
+const line = (p: Partial<ReportItem>) => ({
   product: "Actions",
   sku: "actions_linux",
   unitType: "minutes",
@@ -582,11 +599,7 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
   });
 });
 
-const run = (
-  id: number,
-  createdAt: string,
-  p: Record<string, unknown> = {},
-) => ({
+const run = (id: number, createdAt: string, p: Partial<RawRun> = {}) => ({
   id,
   name: "CI",
   display_title: `run ${id}`,

@@ -19,7 +19,7 @@ export class CloudflareError extends Error {
 export const workersConfigured = (env: Env) =>
   Boolean(env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID);
 
-interface Envelope<T> {
+export interface Envelope<T> {
   success: boolean;
   errors?: Array<{ code?: number; message?: string }>;
   result: T;
@@ -103,7 +103,7 @@ interface RawScript {
   tag: string;
 }
 
-interface RawBuild {
+export interface RawBuild {
   build_uuid: string;
   status: string;
   build_outcome?: string | null;

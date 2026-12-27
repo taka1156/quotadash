@@ -8,6 +8,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { fakeEnv, json } from "../testing/fakeEnv";
+import type { Envelope, RawBuild } from "./cloudflare";
 
 // getWorkersBuilds はモジュール内に1分キャッシュを持つので、テストごとに読み直す
 const load = () => import("./cloudflare");
@@ -20,13 +21,15 @@ const env = fakeEnv({
   TIMEZONE: "UTC",
 });
 
-const ok = (result: unknown, extra: Record<string, unknown> = {}) =>
-  json({ success: true, errors: [], result, ...extra });
+const ok = (
+  result: unknown,
+  extra: Partial<Omit<Envelope<unknown>, "result">> = {},
+) => json({ success: true, errors: [], result, ...extra });
 
 const rawBuild = (
   id: string,
   createdOn: string,
-  p: Record<string, unknown> = {},
+  p: Partial<RawBuild> = {},
 ) => ({
   build_uuid: id,
   status: "stopped",
