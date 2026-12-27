@@ -1,5 +1,9 @@
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
+import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
+import { validator } from "hono/validator";
+import { z } from "zod";
 import { CSRF_HEADER, CSRF_VALUE } from "../shared/types";
 import type {
   ApiErrorBody,
@@ -77,6 +81,17 @@ const PERM = {
 
 const CF_SETTING = "CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID";
 
+const PullsQuerySchema = z.object({ repos: z.string().optional() });
+const DeleteSubscriptionSchema = z.object({ endpoint: z.string() });
+
+/** プッシュ通知が未設定なら、本文を読む前に 503 を返す */
+const requirePush = createMiddleware<AppEnv>(async (c, next) => {
+  if (!pushEnabled(c.env)) {
+    return c.json<ApiErrorBody>({ error: "プッシュ通知が未設定です" }, 503);
+  }
+  await next();
+});
+
 const routes = api
   .get("/dashboard", async (c) => {
     const user = await getUser(c.env);
@@ -132,17 +147,26 @@ const routes = api
   })
 
   // お気に入りリポジトリのオープンな PR（お気に入りは端末ごとなのでクエリで受け取る）
-  .get("/pulls", async (c) => {
-    const repos = parseRepoList(c.req.query("repos"));
-    const pulls = await settle(
-      () => listPullRequests(c.env, repos),
-      PERM.pulls,
-    );
-    return c.json<PullsResponse>({
-      pulls,
-      fetchedAt: new Date().toISOString(),
-    });
-  })
+  .get(
+    "/pulls",
+    validator("query", (value, c) => {
+      const parsed = PullsQuerySchema.safeParse(value);
+      return parsed.success
+        ? parsed.data
+        : c.json<ApiErrorBody>({ error: "repos が不正です" }, 400);
+    }),
+    async (c) => {
+      const repos = parseRepoList(c.req.valid("query").repos);
+      const pulls = await settle(
+        () => listPullRequests(c.env, repos),
+        PERM.pulls,
+      );
+      return c.json<PullsResponse>({
+        pulls,
+        fetchedAt: new Date().toISOString(),
+      });
+    },
+  )
 
   .get("/repos", async (c) => {
     const repos = await settle(() => listRepoCandidates(c.env), PERM.metadata);
@@ -164,28 +188,35 @@ const routes = api
     });
   })
 
-  .post("/push/subscriptions", async (c) => {
-    if (!pushEnabled(c.env)) {
-      return c.json<ApiErrorBody>({ error: "プッシュ通知が未設定です" }, 503);
-    }
-    let sub: ReturnType<typeof parseSubscription>;
-    try {
-      sub = parseSubscription(await c.req.json());
-    } catch (error) {
-      return c.json<ApiErrorBody>({ error: messageOf(error) }, 400);
-    }
-    await saveSubscription(c.env, sub);
-    return c.json({ ok: true }, 201);
-  })
+  .post(
+    "/push/subscriptions",
+    requirePush,
+    validator("json", (value, c) => {
+      try {
+        return parseSubscription(value);
+      } catch (error) {
+        return c.json<ApiErrorBody>({ error: messageOf(error) }, 400);
+      }
+    }),
+    async (c) => {
+      await saveSubscription(c.env, c.req.valid("json"));
+      return c.json({ ok: true }, 201);
+    },
+  )
 
-  .delete("/push/subscriptions", async (c) => {
-    const { endpoint } = await c.req.json<{ endpoint?: unknown }>();
-    if (typeof endpoint !== "string") {
-      return c.json<ApiErrorBody>({ error: "endpoint が必要です" }, 400);
-    }
-    await deleteSubscription(c.env, endpoint);
-    return c.json({ ok: true });
-  })
+  .delete(
+    "/push/subscriptions",
+    validator("json", (value, c) => {
+      const parsed = DeleteSubscriptionSchema.safeParse(value);
+      return parsed.success
+        ? parsed.data
+        : c.json<ApiErrorBody>({ error: "endpoint が必要です" }, 400);
+    }),
+    async (c) => {
+      await deleteSubscription(c.env, c.req.valid("json").endpoint);
+      return c.json({ ok: true });
+    },
+  )
 
   .post("/push/test", async (c) => {
     const result = await sendToAll(c.env, {
@@ -203,6 +234,10 @@ export type AppType = typeof routes;
 api.notFound((c) => c.json<ApiErrorBody>({ error: "Not Found" }, 404));
 
 api.onError((err, c) => {
+  // validator の「壊れた JSON」など、Hono が返す 4xx
+  if (err instanceof HTTPException) {
+    return c.json<ApiErrorBody>({ error: err.message }, err.status);
+  }
   if (err instanceof GithubError) {
     // GitHub の 401/403 はトークン設定の問題なので 502 で返し、Access のセッション切れと区別する
     const status = err.status === 400 ? 400 : 502;

@@ -370,6 +370,12 @@ describe("GET /api/pulls", () => {
     });
   });
 
+  it("repos が複数あれば 400", async () => {
+    const res = await call("/api/pulls?repos=me/a&repos=me/b");
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "repos が不正です" });
+  });
+
   it("不正なリポジトリ名は呼ばずに 400", async () => {
     const res = await call("/api/pulls?repos=bad%20name");
     expect(res.status).toBe(400);
@@ -490,6 +496,23 @@ describe("Web Push", () => {
     );
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "購読情報が不正です" });
+  });
+
+  it("壊れた JSON は登録も削除も 400", async () => {
+    const post = await call(
+      "/api/push/subscriptions",
+      { method: "POST", body: "{" },
+      fakeEnv(PUSH_VARS),
+    );
+    expect(post.status).toBe(400);
+    expect(await post.json()).toEqual({
+      error: "Malformed JSON in request body",
+    });
+    const del = await call("/api/push/subscriptions", {
+      method: "DELETE",
+      body: "{",
+    });
+    expect(del.status).toBe(400);
   });
 
   it("削除は endpoint が必要", async () => {
