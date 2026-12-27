@@ -19,6 +19,7 @@ import {
   ago,
   build,
   buildsSummary,
+  cloudflareUsage,
   dashboard,
   NOW,
   repoPulls,
@@ -159,12 +160,13 @@ describe("DashboardPage", () => {
     mockDashboard({
       data: dashboard({
         cloudflare: {
-          usage: ok({
-            daily: { workersRequests: ok(50_000) },
-            monthly: { r2StorageGb: ok(2) },
-            dayStart: "",
-            monthStart: "",
-          } as never) as never,
+          usage: {
+            status: "ok",
+            data: cloudflareUsage(
+              { workersRequests: ok(50_000) },
+              { r2StorageGb: ok(2) },
+            ),
+          },
         },
       }),
     });

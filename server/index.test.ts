@@ -12,7 +12,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { CSRF_HEADER, CSRF_VALUE } from "../shared/types";
-import type { DashboardApiResponse } from "../shared/types";
+import type { CloudflareUsage, DashboardApiResponse } from "../shared/types";
 import type { Env } from "./env";
 import worker from "./index";
 import {
@@ -101,6 +101,30 @@ const call = (
     env,
     createExecutionContext(),
   );
+};
+
+/** Cloudflare の使用量（中身はそのまま返すだけなので、どの項目も 0） */
+const zero = { status: "ok", data: 0 } as const;
+const USAGE: CloudflareUsage = {
+  daily: {
+    workersRequests: zero,
+    workersAiNeurons: zero,
+    d1RowsRead: zero,
+    d1RowsWritten: zero,
+    kvReads: zero,
+    kvWrites: zero,
+    kvDeletes: zero,
+    kvLists: zero,
+  },
+  monthly: {
+    r2StorageGb: zero,
+    r2ClassA: zero,
+    r2ClassB: zero,
+    d1StorageGb: zero,
+    kvStorageGb: zero,
+  },
+  dayStart: "",
+  monthStart: "",
 };
 
 // Workers のランタイムでは console.error を読み直してもスパイが返らないので、スパイを変数で持つ
@@ -240,12 +264,7 @@ describe("GET /api/dashboard", () => {
 
   it("Cloudflare が設定されていれば使用量も取る（Workers Builds は別の API）", async () => {
     mockAll();
-    vi.mocked(getCloudflareUsage).mockResolvedValue({
-      daily: {},
-      monthly: {},
-      dayStart: "",
-      monthStart: "",
-    } as never);
+    vi.mocked(getCloudflareUsage).mockResolvedValue(USAGE);
     vi.mocked(getCloudflareToken).mockRejectedValue(
       new CloudflareError(403, "Invalid API Token"),
     );
