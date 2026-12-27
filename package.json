@@ -35,6 +35,7 @@
     "@babel/parser": "^8.0.0",
     "@cloudflare/oxlint-config": "catalog:",
     "@cloudflare/vite-plugin": "^1.66.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "^5.20261101.1",
     "@kubb/adapter-oas": "^5.43.0",
     "@kubb/plugin-zod": "^5.14.4",

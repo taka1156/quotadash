@@ -6,11 +6,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { fakeCache, fakeEnv, json } from "../testing/fakeEnv";
+import { fakeEnv, json } from "../testing/fakeEnv";
 
 // getUser・listRecentRuns はモジュール内にキャッシュを持つので、テストごとに読み直す
 const load = () => import("./github");
 
+const EDGE_KEY = "https://codespacedash.internal/actions-runs";
 const NOW = new Date("2026-11-27T05:00:00Z");
 const env = fakeEnv();
 
@@ -44,9 +45,11 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  // Workers のエッジキャッシュ（caches.default）は同じファイルのテストで共有されるので消す
+  await caches.default.delete(EDGE_KEY);
 });
 
 describe("GitHub API の呼び出し", () => {
@@ -737,6 +740,8 @@ describe("listRecentRuns", () => {
   });
 
   it("1分間はメモリのキャッシュを返す", async () => {
+    // エッジキャッシュは Date を進めても切れないので、メモリだけで確かめる
+    vi.stubGlobal("caches", undefined);
     routes({ "/user/repos": () => json([]) });
     const { listRecentRuns } = await load();
     const a = await listRecentRuns(env);
@@ -748,25 +753,21 @@ describe("listRecentRuns", () => {
   });
 
   it("エッジキャッシュがあれば保存し、別の isolate からも使う", async () => {
-    const cache = fakeCache();
-    vi.stubGlobal("caches", { default: cache });
     routes({
-      "/user/repos": () => json([{ full_name: "me/a", archived: false }]),
+      "/user/repos": () =>
+        json([{ full_name: "me/a", private: false, archived: false }]),
       "/repos/": () =>
         json({ workflow_runs: [run(1, "2026-11-26T00:00:00Z")] }),
     });
     const first = await (await load()).listRecentRuns(env);
-    expect(
-      cache.store
-        .get("https://codespacedash.internal/actions-runs")
-        ?.headers.get("Cache-Control"),
-    ).toBe("max-age=60");
+    const saved = await caches.default.match(EDGE_KEY);
+    expect(saved?.headers.get("Cache-Control")).toBe("max-age=60");
 
     vi.resetModules();
     fetchMock.mockClear();
     const { listRecentRuns } = await load();
     expect(await listRecentRuns(env)).toEqual(first);
-    cache.store.clear();
+    await caches.default.delete(EDGE_KEY);
     expect(await listRecentRuns(env)).toEqual(first);
     expect(fetchMock).not.toHaveBeenCalled();
   });

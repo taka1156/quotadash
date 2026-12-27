@@ -35,12 +35,14 @@ const summaries = (r: {
     return respond ? respond() : json({});
   });
 
+// Workers のランタイムでは console.warn を読み直してもスパイが返らないので、スパイを変数で持つ
+let consoleWarn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  vi.spyOn(console, "warn").mockImplementation(() => {});
+  consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -161,7 +163,7 @@ describe("getServiceStatus", () => {
     const out = await getServiceStatus();
     expect(out.github).toEqual([]);
     expect(out.cloudflare).toHaveLength(1);
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(consoleWarn).toHaveBeenCalledWith(
       "service status unavailable",
       "github",
       new Error("GitHub Status 503"),

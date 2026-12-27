@@ -7,11 +7,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { fakeCache, fakeEnv, json } from "../testing/fakeEnv";
+import { fakeEnv, json } from "../testing/fakeEnv";
 
 // getWorkersBuilds はモジュール内に1分キャッシュを持つので、テストごとに読み直す
 const load = () => import("./cloudflare");
 
+const EDGE_KEY = "https://codespacedash.internal/workers-builds";
 const NOW = new Date("2026-11-27T05:00:00Z");
 const env = fakeEnv({
   CLOUDFLARE_API_TOKEN: "cf_token",
@@ -67,9 +68,11 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  // Workers のエッジキャッシュ（caches.default）は同じファイルのテストで共有されるので消す
+  await caches.default.delete(EDGE_KEY);
 });
 
 describe("workersConfigured", () => {
@@ -491,6 +494,8 @@ describe("getWorkersBuilds", () => {
 
   describe("キャッシュ", () => {
     it("1分間はメモリのキャッシュを返す", async () => {
+      // エッジキャッシュは Date を進めても切れないので、メモリだけで確かめる
+      vi.stubGlobal("caches", undefined);
       routes(basic());
       const { getWorkersBuilds } = await load();
       const a = await getWorkersBuilds(env);
@@ -504,14 +509,10 @@ describe("getWorkersBuilds", () => {
     });
 
     it("エッジキャッシュがあれば保存し、別の isolate からも使う", async () => {
-      const cache = fakeCache();
-      vi.stubGlobal("caches", { default: cache });
       routes(basic());
 
       const first = await (await load()).getWorkersBuilds(env);
-      const saved = cache.store.get(
-        "https://codespacedash.internal/workers-builds",
-      );
+      const saved = await caches.default.match(EDGE_KEY);
       expect(saved?.headers.get("Cache-Control")).toBe("max-age=60");
 
       // 新しい isolate（モジュールを読み直す）ではエッジキャッシュから返す
@@ -521,7 +522,7 @@ describe("getWorkersBuilds", () => {
       expect(await getWorkersBuilds(env)).toEqual(first);
       expect(fetchMock).not.toHaveBeenCalled();
       // 読んだ結果はメモリにも持つ
-      cache.store.clear();
+      await caches.default.delete(EDGE_KEY);
       expect(await getWorkersBuilds(env)).toEqual(first);
       expect(fetchMock).not.toHaveBeenCalled();
     });

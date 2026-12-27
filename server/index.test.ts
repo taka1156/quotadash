@@ -97,11 +97,13 @@ const call = (
   );
 };
 
+// Workers のランタイムでは console.error を読み直してもスパイが返らないので、スパイを変数で持つ
+let consoleError: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   vi.resetAllMocks();
   vi.mocked(getUser).mockResolvedValue(USER);
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -437,7 +439,7 @@ describe("エラー処理", () => {
     const res = await call("/api/dashboard");
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Internal Server Error" });
-    expect(console.error).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalled();
   });
 });
 
@@ -554,7 +556,7 @@ describe("scheduled", () => {
     expect(checkForgottenCodespaces).toHaveBeenCalledWith(env);
     expect(checkTokenExpiry).toHaveBeenCalledWith(env);
     expect(checkServiceStatus).toHaveBeenCalledWith(env);
-    expect(console.error).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it("片方が失敗しても、もう片方は動かしてエラーを記録する", async () => {
@@ -563,7 +565,7 @@ describe("scheduled", () => {
     vi.mocked(checkServiceStatus).mockResolvedValue();
     await run();
     expect(checkTokenExpiry).toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledWith(
+    expect(consoleError).toHaveBeenCalledWith(
       "scheduled task failed",
       new Error("boom"),
     );

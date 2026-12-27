@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import cloudflareOxlint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -172,11 +173,14 @@ export default defineConfig(({ mode }) => {
         {
           extends: false,
           // Worker（Hono）と共有の型・関数
+          // テストも Workers のランタイム（workerd）で動かし、wrangler.jsonc のバインディングを使う
+          plugins: [
+            cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } }),
+          ],
           resolve: { alias },
           test: {
             name: "server",
             include: ["server/**/*.test.ts", "shared/**/*.test.ts"],
-            environment: "node",
           },
         },
         {
