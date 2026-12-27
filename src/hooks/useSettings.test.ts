@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import { setPreview } from "@/testing/previewMock";
 
 vi.mock("@/lib/preview", () =>
@@ -19,7 +20,13 @@ const setup = async () => {
   return { ...m, hook: renderHook(() => m.useSettings()) };
 };
 
-const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
+// 保存された設定のうち、テストで見るところ
+const StoredSchema = z.looseObject({
+  serviceTab: z.string(),
+  debug: z.looseObject({ copilotUsd: z.string() }),
+});
+const stored = () =>
+  StoredSchema.parse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
 
 beforeEach(() => {
   localStorage.clear();

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import type {
   BillingUsageItem,
   BillingUsageSummary,
@@ -40,11 +41,17 @@ const panel = (
     />,
   );
 
+// ゲージに渡した値（余分なキーがあればエラーにする）
+const GaugeValuesSchema = z
+  .array(z.strictObject({ value: z.number(), fill: z.string() }))
+  .nullable();
 const gauge = (c: HTMLElement) =>
-  JSON.parse(
-    c
-      .querySelector('[data-chart="RadialBarChart"]')
-      ?.getAttribute("data-values") ?? "null",
+  GaugeValuesSchema.parse(
+    JSON.parse(
+      c
+        .querySelector('[data-chart="RadialBarChart"]')
+        ?.getAttribute("data-values") ?? "null",
+    ),
   )?.[0];
 
 beforeEach(() => {
@@ -145,7 +152,7 @@ describe("ActionsPanel", () => {
         billing([minutes("actions_linux", 1500)]),
         "pro",
       );
-      expect(gauge(container).value).toBe(50);
+      expect(gauge(container)?.value).toBe(50);
     });
   });
 
