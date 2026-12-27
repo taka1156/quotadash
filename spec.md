@@ -34,7 +34,7 @@ quotadash/
       tsconfig.json
     backend/           # Hono / Worker / Cron
       src/
-        index.ts       # AppTypeをexport
+        index.ts
         gen/github/    # Kubb生成物
       kubb.config.ts
       vite.config.ts
@@ -44,6 +44,7 @@ quotadash/
   packages/
     shared/            # 両方で使う型と純粋ロジック
       src/
+        api.ts         # APIの入出力の契約（zodスキーマと型）
         types.ts
         serviceStatus.ts
         tokens.ts
@@ -59,13 +60,13 @@ quotadash/
 | 置き場所 | importしてよいもの |
 | --- | --- |
 | `packages/shared` | なし |
-| `apps/frontend` | `packages/shared`、`apps/backend`の型だけ（`AppType`） |
+| `apps/frontend` | `packages/shared` |
 | `apps/backend` | `packages/shared` |
 | root | なし（実行の入口と共通設定だけ） |
 
 禁止:
 
-- frontendからbackendの値をimportする
+- frontendからbackendをimportする（型も含む）
 - backendからfrontend / Reactをimportする
 - sharedからapps配下をimportする
 
@@ -158,7 +159,7 @@ quotadash/
 - oxlintの `no-restricted-imports` をディレクトリ別overrideで設定する
 - 相対パスでも迂回できないようパターンに含める
 - domainでは `fetch` / `localStorage` / `document` / `window` を `no-restricted-globals` で禁止する
-- frontendからbackendへの値importを禁止し、型importだけ許可する
+- frontendからbackendへのimportを型も含めて禁止する
 - 生成物（backendのgen配下）はlint対象外のまま維持する
 - READMEの構成図・パス表記・開発コマンドを新構成に合わせる
 - 旧パス（`src/` / `server/` / `shared/`）への参照が残っていないことを確認する
