@@ -73,17 +73,11 @@ export default defineConfig(({ mode }) => {
         "vite-plus/vitest-matcher-types": "error",
 
         // 6. プロジェクト固有のルール
-        curly: "error",
-        "prefer-const": "error",
         "prefer-template": "error",
         "no-unused-vars": [
           "error",
           { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
         ],
-        "typescript/no-explicit-any": "error",
-        "typescript/no-non-null-assertion": "error",
-        "react/rules-of-hooks": "error",
-        "react/exhaustive-deps": "error",
         "react/only-export-components": [
           "error",
           { allowConstantExport: true },
@@ -115,15 +109,10 @@ export default defineConfig(({ mode }) => {
           rules: { "no-console": "off" },
         },
         {
-          // JS は型チェックされないので、未定義の変数は lint で見つける
+          // Service Worker のグローバル（clients・registration など）を未定義にしない
+          // （未定義の変数を見つける no-undef はプリセットで JS にも効いている）
           files: ["public/**/*.js"],
           env: { serviceworker: true },
-          rules: { "no-undef": "error" },
-        },
-        {
-          files: ["scripts/**/*.mjs"],
-          env: { node: true },
-          rules: { "no-undef": "error" },
         },
       ],
     },
