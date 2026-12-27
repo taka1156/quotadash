@@ -70,6 +70,26 @@ quotadash/
 - backendからfrontend / Reactをimportする
 - sharedからapps配下をimportする
 
+## ph0: API契約をsharedへ移す
+
+### 範囲
+
+- APIの入出力のzodスキーマと型を `shared/api.ts` に移す
+- backendのvalidatorと応答を `shared/api.ts` のスキーマに合わせる
+- frontendはhcをやめ、sharedのスキーマで検証する自前のfetchに戻す
+- frontendから `server/` へのimportをなくす
+
+### やらないこと
+
+- 挙動変更
+- ディレクトリの移動（ph1でやる）
+
+### 完了条件
+
+- `vp check` / `vp test run` が通る
+- カバレッジ C0 / C1 / C2 が100%を保つ
+- `src/` から `server/` へのimportが0件
+
 ## ph1: モノレポ化（apps/frontend と apps/backend に切る）
 
 ### 範囲
