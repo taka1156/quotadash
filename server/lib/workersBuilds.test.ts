@@ -37,6 +37,12 @@ describe("detectPlan", () => {
   });
   it("どちらもなければ有料プラン", () => {
     expect(detectPlan({})).toBe("paid");
+    expect(
+      detectPlan({
+        build_minutes_refresh_on: null,
+        has_reached_build_minutes_limit: null,
+      }),
+    ).toBe("paid");
   });
 });
 

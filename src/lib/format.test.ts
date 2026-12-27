@@ -11,7 +11,7 @@ describe("fmtNum", () => {
     [9.94, "9.9"],
     [10, "10"],
     [2.54, "2.5"],
-    [1234567, "1,234,567"],
+    [1_234_567, "1,234,567"],
     // 読めない値は NaN と出さない
     [Number.NaN, UNKNOWN],
     [Number.POSITIVE_INFINITY, UNKNOWN],

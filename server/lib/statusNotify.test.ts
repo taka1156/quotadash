@@ -6,8 +6,8 @@ import { getServiceStatus } from "./serviceStatus";
 import { checkServiceStatus } from "./statusNotify";
 
 vi.mock("./serviceStatus", () => ({ getServiceStatus: vi.fn() }));
-vi.mock("./push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push")>()),
+vi.mock(import("./push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(async () => ({ sent: 1, failed: 0, removed: 0 })),
 }));
 
@@ -49,6 +49,7 @@ describe("checkServiceStatus", () => {
       ],
     });
     const env = fakeEnv(PUSH_VARS);
+    const put = vi.spyOn(env.KV, "put");
     await checkServiceStatus(env);
     expect(sendToAll).toHaveBeenCalledWith(env, {
       title: "GitHub で障害が発生中",
@@ -56,7 +57,7 @@ describe("checkServiceStatus", () => {
       url: "https://stspg.io/i1",
       tag: "status-github",
     });
-    expect(env.KV.puts.map((p) => [p.key, p.options])).toEqual([
+    expect(put.mock.calls.map(([key, , options]) => [key, options])).toEqual([
       [
         "status-notified:github:Actions:degraded_performance:i1",
         { expirationTtl: 86_280 },

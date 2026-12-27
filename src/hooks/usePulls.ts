@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { IS_STATIC_PREVIEW } from "@/lib/preview";
-import type { PullsResponse, RepoCandidatesResponse } from "@/lib/types";
+import type { PullsResponse } from "@/lib/types";
 
 const REFRESH_MS = 60_000;
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** お気に入りリポジトリのオープンな PR。お気に入りが変わったら取り直す */
-export const usePulls = (repos: readonly string[]) => {
+export const usePulls = (repos: ReadonlyArray<string>) => {
   const key = repos.join(",");
   const [data, setData] = useState<PullsResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -30,15 +30,13 @@ export const usePulls = (repos: readonly string[]) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<PullsResponse>(
-        `/pulls?repos=${encodeURIComponent(key)}`,
-      );
+      const res = await api.pulls(key);
       if (id === latest.current) {
         setData(res);
       }
-    } catch (e) {
+    } catch (error_) {
       if (id === latest.current) {
-        setError(messageOf(e));
+        setError(messageOf(error_));
       }
     } finally {
       if (id === latest.current) {
@@ -82,7 +80,7 @@ export const PREVIEW_CANDIDATES = [
 
 /** お気に入りに登録するときの候補。初めて必要になったときに1回だけ取る */
 export const useRepoCandidates = (enabled: boolean) => {
-  const [repos, setRepos] = useState<string[] | null>(
+  const [repos, setRepos] = useState<Array<string> | null>(
     IS_STATIC_PREVIEW ? PREVIEW_CANDIDATES : null,
   );
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +92,7 @@ export const useRepoCandidates = (enabled: boolean) => {
     }
     started.current = true;
     api
-      .get<RepoCandidatesResponse>("/repos")
+      .repos()
       .then((res) => {
         if (res.repos.status === "ok") {
           setRepos(res.repos.data);
@@ -106,7 +104,7 @@ export const useRepoCandidates = (enabled: boolean) => {
           );
         }
       })
-      .catch((e: unknown) => setError(messageOf(e)));
+      .catch((error_: unknown) => setError(messageOf(error_)));
   }, [enabled]);
 
   return { repos, error };

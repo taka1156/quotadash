@@ -1,5 +1,6 @@
 import type {
   BillingUsageItem,
+  CloudflareUsage,
   Codespace,
   DashboardResponse,
   PremiumRequestItem,
@@ -112,6 +113,37 @@ export const buildsSummary = (
 });
 
 const ok = <T>(data: T) => ({ status: "ok" as const, data });
+
+/** Cloudflare の使用量。渡さなかった項目は 0 */
+export const cloudflareUsage = (
+  daily: Partial<CloudflareUsage["daily"]> = {},
+  monthly: Partial<CloudflareUsage["monthly"]> = {},
+): CloudflareUsage => {
+  const zero = { status: "ok", data: 0 } as const;
+  return {
+    daily: {
+      workersRequests: zero,
+      workersAiNeurons: zero,
+      d1RowsRead: zero,
+      d1RowsWritten: zero,
+      kvReads: zero,
+      kvWrites: zero,
+      kvDeletes: zero,
+      kvLists: zero,
+      ...daily,
+    },
+    monthly: {
+      r2StorageGb: zero,
+      r2ClassA: zero,
+      r2ClassB: zero,
+      d1StorageGb: zero,
+      kvStorageGb: zero,
+      ...monthly,
+    },
+    dayStart: "",
+    monthStart: "",
+  };
+};
 
 export const dashboard = (
   p: {

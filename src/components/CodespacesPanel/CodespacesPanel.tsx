@@ -2,7 +2,8 @@ import clsx from "clsx";
 import { useState } from "react";
 import { codespacesFreeHours, codespacesQuota } from "@/lib/codespacesQuota";
 import { UNKNOWN } from "@/lib/format";
-import { GITHUB_PLANS, type GithubPlan } from "@/lib/plans";
+import { GITHUB_PLANS } from "@/lib/plans";
+import type { GithubPlan } from "@/lib/plans";
 import { statusText } from "@/lib/sectionStatus";
 import type { BillingUsageSummary, Codespace, SectionState } from "@/lib/types";
 import { BasePanel } from "../shared/BasePanel/BasePanel";
@@ -134,7 +135,7 @@ const fmtUntil = (s: string | null) => {
 };
 
 interface Props {
-  codespaces: SectionState<Codespace[]>;
+  codespaces: SectionState<Array<Codespace>>;
   notifyAfterMin: number;
   onStop: (name: string) => Promise<void>;
   billing: SectionState<BillingUsageSummary>;
@@ -220,8 +221,8 @@ export const CodespacesPanel = ({
     setStopError(null);
     try {
       await onStop(cs.name);
-    } catch (e) {
-      setStopError(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      setStopError(error instanceof Error ? error.message : String(error));
     } finally {
       setStopping(null);
     }
@@ -332,7 +333,7 @@ export const CodespacesPanel = ({
                   <button
                     type="button"
                     className={clsx(csBtn, csBtnDanger)}
-                    onClick={() => handleStop(cs)}
+                    onClick={() => void handleStop(cs)}
                     disabled={stopping === cs.name}
                   >
                     {stopping === cs.name ? "停止中…" : "停止"}

@@ -1,28 +1,24 @@
 import type { Settings } from "@/hooks/useSettings";
-import {
-  type CopilotPlan,
-  type GithubPlan,
-  githubPlanFromApi,
-  type WorkersPlan,
-} from "./plans";
+import { githubPlanFromApi } from "./plans";
+import type { CopilotPlan, GithubPlan, WorkersPlan } from "./plans";
 import { asset, IS_STATIC_PREVIEW } from "./preview";
 import { STATUS_PAGE, watchedComponents } from "./serviceStatus";
-import {
-  type BillingUsageItem,
-  type CloudflareUsage,
-  type Codespace,
-  type DashboardResponse,
-  okData,
-  type PremiumRequestUsage,
-  type PullRequest,
-  type PullsResponse,
-  type RepoPulls,
-  type SectionState,
-  type ServiceIssue,
-  type StatusService,
-  type WorkerBuild,
-  type WorkersBuildsSummary,
-  type WorkflowRun,
+import { okData } from "./types";
+import type {
+  BillingUsageItem,
+  CloudflareUsage,
+  Codespace,
+  DashboardResponse,
+  PremiumRequestUsage,
+  PullRequest,
+  PullsResponse,
+  RepoPulls,
+  SectionState,
+  ServiceIssue,
+  StatusService,
+  WorkerBuild,
+  WorkersBuildsSummary,
+  WorkflowRun,
 } from "./types";
 
 export interface ResolvedPlans {
@@ -91,7 +87,7 @@ const machine = (cores: number) => ({
   storage_in_bytes: 32 * 1024 ** 3,
 });
 
-const mockCodespaces = (): Codespace[] =>
+const mockCodespaces = (): Array<Codespace> =>
   [
     {
       name: "web-app-x7k2",
@@ -133,7 +129,7 @@ const mockCodespaces = (): Codespace[] =>
     has_unpushed_changes: c.dirty,
   }));
 
-const mockRuns = (): WorkflowRun[] =>
+const mockRuns = (): Array<WorkflowRun> =>
   (
     [
       ["example/web-app", "CI", "feat: add settings", "in_progress", null, 3],
@@ -183,7 +179,7 @@ const mockRuns = (): WorkflowRun[] =>
 
 const MOCK_ACCOUNT = "0123456789abcdef";
 
-const mockBuilds = (): WorkerBuild[] =>
+const mockBuilds = (): Array<WorkerBuild> =>
   (
     [
       ["codespacedash", "running", null, "feat: Workers Builds タブ", 2, 0],
@@ -199,7 +195,7 @@ const mockBuilds = (): WorkerBuild[] =>
     status,
     outcome,
     branch: i === 4 ? "docs/typo" : "main",
-    commitHash: `${(0xabc1234 + i * 977).toString(16)}0000000`,
+    commitHash: `${(0xa_bc_12_34 + i * 977).toString(16)}0000000`,
     commitMessage: msg,
     source: i === 4 ? "pull_request" : "push",
     repo: `example/${worker}`,
@@ -231,10 +227,10 @@ const mockUsage = (): CloudflareUsage => {
   return {
     daily: {
       workersRequests: ok(18_400),
-      workersAiNeurons: ok(8_650),
+      workersAiNeurons: ok(8650),
       d1RowsRead: ok(1_240_000),
-      d1RowsWritten: ok(3_200),
-      kvReads: ok(9_800),
+      d1RowsWritten: ok(3200),
+      kvReads: ok(9800),
       kvWrites: ok(140),
       kvDeletes: ok(35),
       kvLists: ok(620),
@@ -325,7 +321,7 @@ export const applyDebug = (
 
   const outage = d.serviceStatus;
   if (outage) {
-    const fakeIssues = (service: StatusService): ServiceIssue[] =>
+    const fakeIssues = (service: StatusService): Array<ServiceIssue> =>
       watchedComponents(service).map((component, i) => ({
         component,
         status: outage,

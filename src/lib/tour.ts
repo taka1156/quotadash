@@ -1,4 +1,5 @@
-import { type DriveStep, driver } from "driver.js";
+import { driver } from "driver.js";
+import type { DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import type { ServiceTab } from "@/hooks/useSettings";
 import { tourPopover } from "./tour.css";
@@ -22,7 +23,7 @@ const TABS: Step = {
     "GitHub・Cloudflare・PR を切り替えます。失敗したジョブがあると赤い点、公式ステータスページで障害が出ていると ⚠ が付きます。",
 };
 
-const PANELS: Record<ServiceTab, Step[]> = {
+const PANELS: Record<ServiceTab, Array<Step>> = {
   github: [
     {
       element: panel(1),
@@ -70,7 +71,7 @@ const PANELS: Record<ServiceTab, Step[]> = {
   ],
 };
 
-const TAIL: Step[] = [
+const TAIL: Array<Step> = [
   {
     element: tourTarget("refresh"),
     title: "更新",
@@ -90,13 +91,12 @@ const TAIL: Step[] = [
 ];
 
 /** 開いているタブのツアー。画面にまだない要素（読み込み中のパネルなど）は飛ばす */
-export const tourSteps = (tab: ServiceTab): DriveStep[] =>
-  [TABS, ...PANELS[tab], ...TAIL]
-    .filter((s) => document.querySelector(s.element))
-    .map(({ element, title, description }) => ({
-      element,
-      popover: { title, description },
-    }));
+export const tourSteps = (tab: ServiceTab): Array<DriveStep> =>
+  [TABS, ...PANELS[tab], ...TAIL].flatMap(({ element, title, description }) =>
+    document.querySelector(element)
+      ? [{ element, popover: { title, description } }]
+      : [],
+  );
 
 /** ヘルプボタンから使い方のツアーを始める */
 export const startTour = (tab: ServiceTab) => {

@@ -1,13 +1,14 @@
 import { buildPushHTTPRequest } from "@pushforge/builder";
 import {
   afterEach,
+  assert,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vite-plus/test";
-import { fakeEnv, fakeKv, PUSH_VARS } from "../testing/fakeEnv";
+import { fakeEnv, kvKeys, PUSH_VARS } from "../testing/fakeEnv";
 import {
   deleteSubscription,
   parseSubscription,
@@ -65,7 +66,13 @@ describe("parseSubscription", () => {
 
   it.each([
     ["null", null],
+    ["オブジェクトでない", "x"],
+    ["endpoint なし", { keys: sub(endpoint).keys }],
     ["keys なし", { endpoint }],
+    ["keys が null", { endpoint, keys: null }],
+    ["keys がオブジェクトでない", { endpoint, keys: "x" }],
+    ["p256dh なし", { endpoint, keys: { auth: "a" } }],
+    ["auth なし", { endpoint, keys: { p256dh: "a" } }],
     ["endpoint が文字列でない", { ...sub(endpoint), endpoint: 1 }],
     ["長すぎる endpoint", sub(`https://${"a".repeat(2041)}`)],
     ["https でない endpoint", sub("http://push.example.com/abc")],
@@ -98,14 +105,16 @@ describe("saveSubscription / deleteSubscription", () => {
     const s = sub("https://push.example.com/abc");
     await saveSubscription(env, s);
 
-    const [key] = [...env.KV.store.keys()];
+    const [key] = await kvKeys(env.KV);
     expect(key).toMatch(/^sub:[0-9a-f]{64}$/);
     // endpoint そのものはキーに出さない
     expect(key).not.toContain("push.example.com");
-    expect(JSON.parse(env.KV.store.get(key) as string)).toEqual(s);
+    const stored = await env.KV.get(key);
+    assert(stored !== null);
+    expect(JSON.parse(stored)).toEqual(s);
 
     await deleteSubscription(env, s.endpoint);
-    expect(env.KV.store.size).toBe(0);
+    expect(await kvKeys(env.KV)).toEqual([]);
   });
 });
 
@@ -134,7 +143,11 @@ describe("sendToAll", () => {
 
   it("全端末に送り、失効した購読（404/410）は消す", async () => {
     // 2件ずつのページに分けて、cursor をたどることも確かめる
-    const env = fakeEnv({ ...PUSH_VARS, KV: fakeKv(2) });
+    const env = fakeEnv(PUSH_VARS);
+    const list = env.KV.list.bind(env.KV);
+    vi.spyOn(env.KV, "list").mockImplementation(async (options) =>
+      list({ ...options, limit: 2 }),
+    );
     for (const p of ["ok", "gone", "notfound", "error", "throw"]) {
       await saveSubscription(env, sub(`https://push.example.com/${p}`));
     }
@@ -148,9 +161,11 @@ describe("sendToAll", () => {
       if (url.endsWith("/throw")) {
         throw new Error("network");
       }
-      const status = { gone: 410, notfound: 404, error: 500 }[
-        url.split("/").at(-1) as string
-      ];
+      const status = new Map([
+        ["gone", 410],
+        ["notfound", 404],
+        ["error", 500],
+      ]).get(String(url.split("/").at(-1)));
       return new Response("x", { status: status ?? 201 });
     });
 
@@ -173,7 +188,8 @@ describe("sendToAll", () => {
       },
     });
     // 410/404 の2件だけ消える
-    expect(env.KV.store.size).toBe(5);
-    expect(env.KV.store.has("notified:cs")).toBe(true);
+    const keys = await kvKeys(env.KV);
+    expect(keys).toHaveLength(5);
+    expect(keys).toContain("notified:cs");
   });
 });

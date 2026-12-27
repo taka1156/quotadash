@@ -7,6 +7,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { fakeEnv, json } from "../testing/fakeEnv";
+import type { RawPull } from "./pulls";
 
 // listRepoCandidates はモジュール内にキャッシュを持つので、テストごとに読み直す
 const load = () => import("./pulls");
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const rawPull = (p: Record<string, unknown> = {}) => ({
+const rawPull = (p: Partial<RawPull> = {}): RawPull => ({
   number: 12,
   title: "feat: PR タブ",
   url: "https://github.com/me/app/pull/12",
@@ -40,7 +41,7 @@ const rawPull = (p: Record<string, unknown> = {}) => ({
   ...p,
 });
 
-const rawRepo = (name: string, nodes: unknown[], p = {}) => ({
+const rawRepo = (name: string, nodes: Array<unknown>, p = {}) => ({
   nameWithOwner: name,
   url: `https://github.com/${name}`,
   isPrivate: false,
@@ -74,8 +75,8 @@ describe("parseRepoList", () => {
     const e = (() => {
       try {
         parseRepoList("me/app,bad name");
-      } catch (e) {
-        return e;
+      } catch (error) {
+        return error;
       }
     })();
     expect(e).toBeInstanceOf(GithubError);
@@ -239,6 +240,15 @@ describe("listPullRequests", () => {
     await expect(listPullRequests(env, ["me/app"])).rejects.toMatchObject({
       status: 502,
       message: "GitHub GraphQL: データがありません",
+    });
+  });
+
+  it("応答の形が違えば 502", async () => {
+    fetchMock.mockResolvedValue(json({ data: { r0: { url: 1 } } }));
+    const { listPullRequests } = await load();
+    await expect(listPullRequests(env, ["me/app"])).rejects.toMatchObject({
+      status: 502,
+      message: "GitHub API の応答の形が違います: /graphql",
     });
   });
 

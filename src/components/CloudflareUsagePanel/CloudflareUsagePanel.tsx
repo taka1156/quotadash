@@ -16,7 +16,7 @@ interface Props {
   title: string;
   icon: string;
   subTitle: string;
-  items: readonly UsageItem[];
+  items: ReadonlyArray<UsageItem>;
   /** 項目ごとの使用量。まだ取得していない項目は undefined */
   values?: Partial<Record<string, SectionState<number>>>;
   note?: React.ReactNode;

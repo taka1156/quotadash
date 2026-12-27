@@ -2,9 +2,9 @@ import {
   alertText,
   needsAttention,
   TOKEN_KEYS,
-  type TokenKey,
   tokenStatus,
 } from "../../shared/tokens";
+import type { TokenKey } from "../../shared/tokens";
 import type { SectionState, TokenInfo } from "../../shared/types";
 import type { Env } from "../env";
 import { getCloudflareToken, workersConfigured } from "./cloudflare";

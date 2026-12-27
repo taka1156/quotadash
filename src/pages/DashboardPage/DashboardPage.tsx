@@ -15,7 +15,8 @@ import { WorkersPanel } from "@/components/WorkersPanel/WorkersPanel";
 import { useDashboard } from "@/hooks/useDashboard";
 import { usePulls } from "@/hooks/usePulls";
 import { routeHref, useRoute } from "@/hooks/useRoute";
-import { type ServiceTab, useSettings } from "@/hooks/useSettings";
+import { useSettings } from "@/hooks/useSettings";
+import type { ServiceTab } from "@/hooks/useSettings";
 import { usageValues } from "@/lib/cloudflareUsage";
 import { applyDebug, applyPullsDebug, resolvePlans } from "@/lib/debug";
 import { CLOUDFLARE_DAILY_FREE, CLOUDFLARE_STORAGE_FREE } from "@/lib/plans";
@@ -80,12 +81,12 @@ export const DashboardPage = () => {
   const cf = data?.serviceStatus.cloudflare ?? [];
   const ghCommon = issuesFor(gh, [SC.github.common]);
   const cfCommon = issuesFor(cf, [SC.cloudflare.common]);
-  const ghScope = (names: string[]) => ({
+  const ghScope = (names: Array<string>) => ({
     service: "github" as const,
     issues: issuesFor(gh, names),
     common: ghCommon,
   });
-  const cfScope = (names: string[]) => ({
+  const cfScope = (names: Array<string>) => ({
     service: "cloudflare" as const,
     issues: issuesFor(cf, names),
     common: cfCommon,

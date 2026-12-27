@@ -1,10 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
+import { TypedDocumentString } from "../gql/graphql";
+import type {
+  AiUsageQuery,
+  D1StorageUsageQuery,
+  D1UsageQuery,
+  KvStorageUsageQuery,
+  KvUsageQuery,
+  R2OperationsUsageQuery,
+  R2StorageUsageQuery,
+  WorkersUsageQuery,
+} from "../gql/graphql";
 import { fakeEnv, json } from "../testing/fakeEnv";
 import { CloudflareError } from "./cloudflare";
 import {
   createGql,
   fetchCloudflareUsage,
-  type Gql,
   getCloudflareUsage,
   isAuthzError,
   latestPerKey,
@@ -179,26 +190,7 @@ describe("isAuthzError / parseGqlResponse", () => {
   });
 });
 
-/** クエリに含まれるデータセット名で応答を切り替える疑似 GraphQL */
-const fakeGql =
-  (
-    responses: Record<string, Record<string, unknown>[] | Error>,
-    calls: string[] = [],
-  ): Gql =>
-  async (query) => {
-    const name = Object.keys(responses).find((k) => query.includes(k));
-    if (!name) {
-      throw new Error(`unexpected query: ${query}`);
-    }
-    calls.push(name);
-    const r = responses[name];
-    if (r instanceof Error) {
-      throw r;
-    }
-    return { rows: r };
-  };
-
-const allOk = {
+const allOk: FakeRows = {
   workersInvocationsAdaptive: [
     { sum: { requests: 1200 } },
     { sum: { requests: 300 } },
@@ -254,11 +246,88 @@ const allOk = {
   ],
 };
 
+/** クエリの結果から行の型を取る（欠けたフィールドも試せるように、2段目まで省略できる） */
+type RowOf<
+  Q extends { viewer: { accounts: Array<{ rows: Array<object> }> } | null },
+  Row = NonNullable<Q["viewer"]>["accounts"][number]["rows"][number],
+> = { [K in keyof Row]?: Partial<NonNullable<Row[K]>> | null };
+
+interface FakeRows {
+  workersInvocationsAdaptive?: Array<RowOf<WorkersUsageQuery>>;
+  aiInferenceAdaptiveGroups?: Array<RowOf<AiUsageQuery>>;
+  d1AnalyticsAdaptiveGroups?: Array<RowOf<D1UsageQuery>>;
+  kvOperationsAdaptiveGroups?: Array<RowOf<KvUsageQuery>>;
+  r2OperationsAdaptiveGroups?: Array<RowOf<R2OperationsUsageQuery>>;
+  r2StorageAdaptiveGroups?: Array<RowOf<R2StorageUsageQuery>>;
+  kvStorageAdaptiveGroups?: Array<RowOf<KvStorageUsageQuery>>;
+  d1StorageAdaptiveGroups?: Array<RowOf<D1StorageUsageQuery>>;
+}
+type Dataset = keyof FakeRows;
+
+interface FakeOptions {
+  /** GraphQL のエラーにするデータセットと、その message */
+  errors?: Partial<Record<Dataset, string>>;
+  /** rows のない accounts[0] を返すデータセット */
+  noRows?: ReadonlyArray<Dataset>;
+  /** 問い合わせたデータセットを順に記録する */
+  calls?: Array<string>;
+}
+const DATASETS = [
+  "workersInvocationsAdaptive",
+  "aiInferenceAdaptiveGroups",
+  "d1AnalyticsAdaptiveGroups",
+  "kvOperationsAdaptiveGroups",
+  "r2OperationsAdaptiveGroups",
+  "r2StorageAdaptiveGroups",
+  "kvStorageAdaptiveGroups",
+  "d1StorageAdaptiveGroups",
+] as const satisfies ReadonlyArray<Dataset>;
+
+const env = fakeEnv({
+  CLOUDFLARE_API_TOKEN: "cf_token",
+  CLOUDFLARE_ACCOUNT_ID: "acc",
+});
+const fetchMock = vi.fn<typeof fetch>();
+const RequestSchema = z.object({ query: z.string() });
+
+/**
+ * クエリに含まれるデータセット名で応答を切り替える疑似 Cloudflare GraphQL。
+ * 渡さなかったデータセットは rows を空で返す
+ */
+const fakeCloudflare = (
+  rows: FakeRows,
+  { errors = {}, noRows = [], calls = [] }: FakeOptions = {},
+) => {
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementation(async (_input, init) => {
+    const { query } = RequestSchema.parse(JSON.parse(String(init?.body)));
+    const name = DATASETS.find((k) => query.includes(k));
+    if (!name) {
+      throw new Error(`unexpected query: ${query}`);
+    }
+    calls.push(name);
+    const message = errors[name];
+    if (message !== undefined) {
+      return json({ data: null, errors: [{ message }] });
+    }
+    const account = noRows.includes(name) ? {} : { rows: rows[name] ?? [] };
+    return json({ data: { viewer: { accounts: [account] } } });
+  });
+  return createGql(env);
+};
+
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const val = (s: { status: string; data?: number }) =>
+  s.status === "ok" ? s.data : s.status;
+
 describe("fetchCloudflareUsage", () => {
   it("各データセットを項目ごとの値にまとめる", async () => {
-    const u = await fetchCloudflareUsage(fakeGql(allOk), NOW);
-    const val = (s: { status: string; data?: number }) =>
-      s.status === "ok" ? s.data : s.status;
+    const u = await fetchCloudflareUsage(fakeCloudflare(allOk), NOW);
     expect(
       Object.fromEntries(Object.entries(u.daily).map(([k, v]) => [k, val(v)])),
     ).toEqual({
@@ -287,8 +356,8 @@ describe("fetchCloudflareUsage", () => {
   });
 
   it("2項目を取るデータセットは1回だけ問い合わせる", async () => {
-    const calls: string[] = [];
-    await fetchCloudflareUsage(fakeGql(allOk, calls), NOW);
+    const calls: Array<string> = [];
+    await fetchCloudflareUsage(fakeCloudflare(allOk, { calls }), NOW);
     expect(calls.filter((c) => c === "d1AnalyticsAdaptiveGroups")).toHaveLength(
       1,
     );
@@ -302,15 +371,14 @@ describe("fetchCloudflareUsage", () => {
 
   it("1つのデータセットが失敗しても、その項目だけがエラーになる", async () => {
     const u = await fetchCloudflareUsage(
-      fakeGql({
-        ...allOk,
-        aiInferenceAdaptiveGroups: new CloudflareError(502, "unknown field"),
+      fakeCloudflare(allOk, {
+        errors: { aiInferenceAdaptiveGroups: "unknown field" },
       }),
       NOW,
     );
     expect(u.daily.workersAiNeurons).toEqual({
       status: "error",
-      message: "unknown field",
+      message: "Cloudflare GraphQL 200: unknown field",
     });
     expect(u.daily.workersRequests.status).toBe("ok");
     expect(u.monthly.r2ClassA.status).toBe("ok");
@@ -318,9 +386,8 @@ describe("fetchCloudflareUsage", () => {
 
   it("権限不足は足りない権限名を添えて返す（同じクエリの2項目とも）", async () => {
     const u = await fetchCloudflareUsage(
-      fakeGql({
-        ...allOk,
-        d1AnalyticsAdaptiveGroups: new CloudflareError(403, "not authorized"),
+      fakeCloudflare(allOk, {
+        errors: { d1AnalyticsAdaptiveGroups: "not authorized" },
       }),
       NOW,
     );
@@ -333,10 +400,8 @@ describe("fetchCloudflareUsage", () => {
   });
 
   it("データがなければ 0", async () => {
-    const empty = Object.fromEntries(
-      Object.keys(allOk).map((k) => [k, []]),
-    ) as Record<string, []>;
-    const u = await fetchCloudflareUsage(fakeGql(empty), NOW);
+    // 応答を渡さなかったデータセットは rows が空で返る
+    const u = await fetchCloudflareUsage(fakeCloudflare({}), NOW);
     expect(u.daily.kvWrites).toEqual({ status: "ok", data: 0 });
     expect(u.monthly.r2StorageGb).toEqual({ status: "ok", data: 0 });
   });
@@ -397,25 +462,26 @@ describe("isAuthzError / parseGqlResponse（文言がないとき）", () => {
 
 describe("fetchCloudflareUsage（欠けたフィールド）", () => {
   it("rows や dimensions がなくても 0 として数える", async () => {
-    const gql: Gql = async (query) =>
-      query.includes("r2StorageAdaptiveGroups") ||
-      query.includes("d1StorageAdaptiveGroups") ||
-      query.includes("kvStorageAdaptiveGroups") ||
-      query.includes("r2OperationsAdaptiveGroups")
-        ? {
-            rows: [
-              {
-                sum: { requests: 4 },
-                max: {
-                  payloadSize: 1024 ** 3,
-                  databaseSizeBytes: 1024 ** 3,
-                  byteCount: 1024 ** 3,
-                },
-              },
-            ],
-          }
-        : {};
-    const u = await fetchCloudflareUsage(gql, NOW);
+    const u = await fetchCloudflareUsage(
+      fakeCloudflare(
+        {
+          // ストレージと R2 の操作は dimensions（と metadataSize）のない行、ほかは rows のない accounts[0]
+          r2OperationsAdaptiveGroups: [{ sum: { requests: 4 } }],
+          r2StorageAdaptiveGroups: [{ max: { payloadSize: 1024 ** 3 } }],
+          kvStorageAdaptiveGroups: [{ max: { byteCount: 1024 ** 3 } }],
+          d1StorageAdaptiveGroups: [{ max: { databaseSizeBytes: 1024 ** 3 } }],
+        },
+        {
+          noRows: [
+            "workersInvocationsAdaptive",
+            "aiInferenceAdaptiveGroups",
+            "d1AnalyticsAdaptiveGroups",
+            "kvOperationsAdaptiveGroups",
+          ],
+        },
+      ),
+      NOW,
+    );
     expect(u.daily.workersRequests).toEqual({ status: "ok", data: 0 });
     // actionType がない操作は Class A 扱い（名前から推定できないので状態を変える操作とみなす）
     expect(u.monthly.r2ClassA).toEqual({ status: "ok", data: 4 });
@@ -426,33 +492,26 @@ describe("fetchCloudflareUsage（欠けたフィールド）", () => {
 
   it("now を省略すると現在時刻で集計する", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
-    const u = await fetchCloudflareUsage(async () => ({ rows: [] }));
-    vi.useRealTimers();
+    const u = await fetchCloudflareUsage(fakeCloudflare({}));
     expect(u.dayStart).toBe("2026-11-27T00:00:00.000Z");
   });
 });
 
 describe("createGql / getCloudflareUsage", () => {
-  const fetchMock = vi.fn<typeof fetch>();
-  afterEach(() => {
-    fetchMock.mockReset();
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
-  });
-  const env = fakeEnv({
-    CLOUDFLARE_API_TOKEN: "cf_token",
-    CLOUDFLARE_ACCOUNT_ID: "acc",
-  });
+  const query = new TypedDocumentString<
+    { viewer: { accounts: Array<{ rows: Array<object> }> } | null },
+    { accountTag: string; a?: number }
+  >("query");
   const okBody = { data: { viewer: { accounts: [{ rows: [] }] } } };
 
   it("トークンとアカウントを付けて GraphQL を呼ぶ", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(json(okBody));
-    expect(await createGql(env)("query", { a: 1 })).toEqual({ rows: [] });
+    expect(await createGql(env)(query, { a: 1 })).toEqual({ rows: [] });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.cloudflare.com/client/v4/graphql");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer cf_token" });
-    expect(JSON.parse(init?.body as string)).toEqual({
+    expect(JSON.parse(String(init?.body))).toEqual({
       query: "query",
       variables: { accountTag: "acc", a: 1 },
     });
@@ -461,7 +520,7 @@ describe("createGql / getCloudflareUsage", () => {
   it("JSON でない応答はエラー", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue(new Response("<html>", { status: 502 }));
-    await expect(createGql(env)("q", {})).rejects.toMatchObject({
+    await expect(createGql(env)(query, {})).rejects.toMatchObject({
       status: 502,
     });
   });

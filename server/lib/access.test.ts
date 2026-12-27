@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { Jwt } from "hono/utils/jwt";
 import {
   afterEach,
+  assert,
   beforeAll,
   beforeEach,
   describe,
@@ -19,8 +20,15 @@ const AUD = "aud-tag";
 let privateJwk: JsonWebKey & { kid: string };
 let publicJwk: JsonWebKey & { kid: string };
 
+/** 鍵を JWK で取り出す（"jwk" を指定すると kty つきの JsonWebKey が返る） */
+const exportJwk = async (key: CryptoKey) => {
+  const jwk = await crypto.subtle.exportKey("jwk", key);
+  assert("kty" in jwk);
+  return jwk;
+};
+
 beforeAll(async () => {
-  const pair = (await crypto.subtle.generateKey(
+  const pair = await crypto.subtle.generateKey(
     {
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
@@ -29,13 +37,15 @@ beforeAll(async () => {
     },
     true,
     ["sign", "verify"],
-  )) as CryptoKeyPair;
+  );
+  // RSA の鍵生成は公開鍵と秘密鍵の組を返す
+  assert("privateKey" in pair);
   privateJwk = {
-    ...((await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey),
+    ...(await exportJwk(pair.privateKey)),
     kid: "k1",
   };
   publicJwk = {
-    ...((await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey),
+    ...(await exportJwk(pair.publicKey)),
     kid: "k1",
     alg: "RS256",
   };
@@ -51,7 +61,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const token = (p: Record<string, unknown> = {}) =>
+const token = (p: Partial<Parameters<typeof Jwt.sign>[0]> = {}) =>
   Jwt.sign(
     {
       iss: `https://${TEAM}`,

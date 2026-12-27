@@ -16,7 +16,7 @@ const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
   ...p,
 });
 
-const summary = (usageItems: BillingUsageItem[]): BillingUsageSummary => ({
+const summary = (usageItems: Array<BillingUsageItem>): BillingUsageSummary => ({
   timePeriod: { year: 2026, month: 11 },
   usageItems,
 });

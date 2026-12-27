@@ -2,12 +2,14 @@ import { useId } from "react";
 import {
   DEBUG_SECTION_STATES,
   DEBUG_SERVICE_STATUSES,
-  type DebugSectionState,
-  type DebugServiceStatus,
-  type DebugSettings,
   EMPTY_DEBUG,
   SAMPLE_DEBUG,
-  type Settings,
+} from "@/hooks/useSettings";
+import type {
+  DebugSectionState,
+  DebugServiceStatus,
+  DebugSettings,
+  Settings,
 } from "@/hooks/useSettings";
 import type { ResolvedPlans } from "@/lib/debug";
 import {
@@ -83,7 +85,7 @@ const SelectRow = <T extends string>({
   label: string;
   hint?: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: Array<{ value: T; label: string }>;
   onChange: (v: T) => void;
 }) => {
   const id = useId();
@@ -97,7 +99,12 @@ const SelectRow = <T extends string>({
         id={id}
         className={control}
         value={value}
-        onChange={(e) => onChange(e.target.value as T)}
+        onChange={(e) => {
+          const picked = options.find((o) => o.value === e.target.value);
+          if (picked) {
+            onChange(picked.value);
+          }
+        }}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

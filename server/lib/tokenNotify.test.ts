@@ -12,16 +12,16 @@ import { GithubError, getGithubToken } from "./github";
 import { sendToAll } from "./push";
 import { checkTokenExpiry } from "./tokenNotify";
 
-vi.mock("./github", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./github")>()),
+vi.mock(import("./github"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getGithubToken: vi.fn(),
 }));
-vi.mock("./cloudflare", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./cloudflare")>()),
+vi.mock(import("./cloudflare"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getCloudflareToken: vi.fn(),
 }));
-vi.mock("./push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push")>()),
+vi.mock(import("./push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(async () => ({ sent: 1, failed: 0, removed: 0 })),
 }));
 
@@ -50,6 +50,7 @@ describe("checkTokenExpiry", () => {
   it("期限が近いトークンを通知し、1日は同じ状態で通知しない", async () => {
     vi.mocked(getGithubToken).mockResolvedValue({ expiresAt: inDays(5) });
     const env = fakeEnv(PUSH_VARS);
+    const put = vi.spyOn(env.KV, "put");
     await checkTokenExpiry(env);
     expect(sendToAll).toHaveBeenCalledWith(env, {
       title: "API トークンを確認してください",
@@ -57,12 +58,8 @@ describe("checkTokenExpiry", () => {
       url: "/#/settings/tokens",
       tag: "token-github",
     });
-    expect(env.KV.puts).toEqual([
-      {
-        key: "token-notified:github:warn",
-        value: "1",
-        options: { expirationTtl: 86_280 },
-      },
+    expect(put.mock.calls).toEqual([
+      ["token-notified:github:warn", "1", { expirationTtl: 86_280 }],
     ]);
 
     await checkTokenExpiry(env);

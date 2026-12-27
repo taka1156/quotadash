@@ -4,11 +4,9 @@ import {
   TOKEN_KEYS,
   TOKEN_LABELS,
   TOKEN_WARN_DAYS,
-  type TokenKey,
-  type TokenLevel,
-  type TokenStatus,
   tokenStatus,
 } from "@/lib/tokens";
+import type { TokenKey, TokenLevel, TokenStatus } from "@/lib/tokens";
 import type { DashboardResponse } from "@/lib/types";
 import {
   legend,

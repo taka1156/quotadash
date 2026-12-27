@@ -4,7 +4,12 @@ import type { Env } from "../env";
 
 const SUB_PREFIX = "sub:";
 
-export const pushEnabled = (env: Env) =>
+type PushEnv = Env &
+  Required<
+    Pick<Env, "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_JWK" | "VAPID_SUBJECT">
+  >;
+
+export const pushEnabled = (env: Env): env is PushEnv =>
   Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_JWK && env.VAPID_SUBJECT);
 
 const sha256 = async (s: string) => {
@@ -22,10 +27,12 @@ const keyFor = async (endpoint: string) =>
 
 /** ブラウザから来た購読情報を検証して、必要なフィールドだけにする */
 export const parseSubscription = (body: unknown): PushSubscriptionBody => {
-  const b = body as Partial<PushSubscriptionBody> | null;
-  const endpoint = b?.endpoint;
-  const p256dh = b?.keys?.p256dh;
-  const auth = b?.keys?.auth;
+  const b = typeof body === "object" && body !== null ? body : {};
+  const endpoint = "endpoint" in b ? b.endpoint : undefined;
+  const keys =
+    "keys" in b && typeof b.keys === "object" && b.keys !== null ? b.keys : {};
+  const p256dh = "p256dh" in keys ? keys.p256dh : undefined;
+  const auth = "auth" in keys ? keys.auth : undefined;
   const b64url = /^[A-Za-z0-9_-]+={0,2}$/;
   if (
     typeof endpoint !== "string" ||
@@ -52,7 +59,7 @@ export const deleteSubscription = async (env: Env, endpoint: string) => {
 };
 
 const listSubscriptions = async (env: Env) => {
-  const subs: { key: string; sub: PushSubscriptionBody }[] = [];
+  const subs: Array<{ key: string; sub: PushSubscriptionBody }> = [];
   let cursor: string | undefined;
   do {
     const page = await env.KV.list({ prefix: SUB_PREFIX, cursor });
@@ -81,11 +88,11 @@ export const sendToAll = async (env: Env, payload: PushPayload) => {
     subs.map(async ({ key, sub }) => {
       try {
         const req = await buildPushHTTPRequest({
-          privateJWK: env.VAPID_PRIVATE_JWK as string,
+          privateJWK: env.VAPID_PRIVATE_JWK,
           subscription: sub,
           message: {
             payload: { ...payload },
-            adminContact: env.VAPID_SUBJECT as string,
+            adminContact: env.VAPID_SUBJECT,
             options: { ttl: 60 * 60, urgency: "high", topic: payload.tag },
           },
         });
@@ -103,9 +110,9 @@ export const sendToAll = async (env: Env, payload: PushPayload) => {
           failed++;
           console.warn("push failed", res.status, await res.text());
         }
-      } catch (e) {
+      } catch (error) {
         failed++;
-        console.warn("push error", e);
+        console.warn("push error", error);
       }
     }),
   );

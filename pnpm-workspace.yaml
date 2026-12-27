@@ -2,8 +2,13 @@ allowBuilds:
   esbuild: true
   workerd: true
 catalog:
+  "@cloudflare/oxlint-config": ^0.3.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0
   "@vitest/coverage-istanbul": 5.1.2
 overrides:
   vite@*: "catalog:"
+  # graphql-tools の 2026-12-26 の版（wrap 12.0.9・delegate 14.0.8）は依存に workspace:* が残った壊れた版。
+  # 直った版が公開日数の制限を越えたら外す
+  "@graphql-tools/wrap": 12.0.8
+  "@graphql-tools/delegate": 14.0.7

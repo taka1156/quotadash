@@ -1,13 +1,15 @@
 import clsx from "clsx";
 import { fmtAgo, UNKNOWN } from "@/lib/format";
-import { WORKERS_PLANS, type WorkersPlan } from "@/lib/plans";
+import { WORKERS_PLANS } from "@/lib/plans";
+import type { WorkersPlan } from "@/lib/plans";
 import { statusText } from "@/lib/sectionStatus";
 import type {
   SectionState,
   WorkerBuild,
   WorkersBuildsSummary,
 } from "@/lib/types";
-import { type BuildKind, buildKind } from "@/lib/workerBuildKind";
+import { buildKind } from "@/lib/workerBuildKind";
+import type { BuildKind } from "@/lib/workerBuildKind";
 import { BasePanel } from "../shared/BasePanel/BasePanel";
 import { QuotaBar } from "../shared/QuotaBar/QuotaBar";
 import { StatusNote } from "../shared/StatusNote/StatusNote";

@@ -41,7 +41,9 @@ describe("useRoute", () => {
 
     await act(async () => {
       result.current.navigate({ page: "dashboard" });
-      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => {
+        setTimeout(r, 0);
+      });
     });
     expect(location.hash).toBe("#/");
     expect(result.current.route).toEqual({ page: "dashboard" });

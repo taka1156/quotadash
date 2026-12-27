@@ -8,6 +8,7 @@ import {
 } from "vite-plus/test";
 import type { ComponentStatus } from "../../shared/types";
 import { json } from "../testing/fakeEnv";
+import type { RawComponent } from "./serviceStatus";
 
 // 5分のキャッシュをモジュール内に持つので、テストごとに読み直す
 const load = () => import("./serviceStatus");
@@ -19,24 +20,30 @@ const component = (
   id: string,
   name: string,
   status: "operational" | ComponentStatus,
-  p: Record<string, unknown> = {},
-) => ({ id, name, status, ...p });
+  p: Partial<RawComponent> = {},
+): RawComponent => ({ id, name, status, ...p });
 
-const summaries = (r: { github?: unknown; cloudflare?: unknown }) =>
+// 呼ばれるたびに新しい Response を返す（本文は1回しか読めないので）
+const summaries = (r: {
+  github?: () => Response;
+  cloudflare?: () => Response;
+}) =>
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
-    const body = url.startsWith("https://www.githubstatus.com/")
+    const respond = url.startsWith("https://www.githubstatus.com/")
       ? r.github
       : r.cloudflare;
-    return body instanceof Response ? body : json(body ?? {});
+    return respond ? respond() : json({});
   });
 
+// Workers のランタイムでは console.warn を読み直してもスパイが返らないので、スパイを変数で持つ
+let consoleWarn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  vi.spyOn(console, "warn").mockImplementation(() => {});
+  consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -115,10 +122,14 @@ describe("toIssues", () => {
 describe("getServiceStatus", () => {
   it("両方の summary.json を連絡先つきの User-Agent で取り、5分はキャッシュする", async () => {
     summaries({
-      github: { components: [component("a", "Actions", "major_outage")] },
-      cloudflare: {
-        components: [component("b", "Workers Builds", "degraded_performance")],
-      },
+      github: () =>
+        json({ components: [component("a", "Actions", "major_outage")] }),
+      cloudflare: () =>
+        json({
+          components: [
+            component("b", "Workers Builds", "degraded_performance"),
+          ],
+        }),
     });
     const { getServiceStatus } = await load();
     const first = await getServiceStatus();
@@ -145,14 +156,15 @@ describe("getServiceStatus", () => {
 
   it("取れなかったサービスは空にして、もう片方は返す", async () => {
     summaries({
-      github: new Response("down", { status: 503 }),
-      cloudflare: { components: [component("w", "Workers", "major_outage")] },
+      github: () => new Response("down", { status: 503 }),
+      cloudflare: () =>
+        json({ components: [component("w", "Workers", "major_outage")] }),
     });
     const { getServiceStatus } = await load();
     const out = await getServiceStatus();
     expect(out.github).toEqual([]);
     expect(out.cloudflare).toHaveLength(1);
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(consoleWarn).toHaveBeenCalledWith(
       "service status unavailable",
       "github",
       new Error("GitHub Status 503"),

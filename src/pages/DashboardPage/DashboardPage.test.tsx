@@ -19,6 +19,7 @@ import {
   ago,
   build,
   buildsSummary,
+  cloudflareUsage,
   dashboard,
   NOW,
   repoPulls,
@@ -34,12 +35,12 @@ vi.mock("@/lib/preview", () =>
 );
 vi.mock("@/hooks/useDashboard", () => ({ useDashboard: vi.fn() }));
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
-vi.mock("@/lib/tour", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/tour")>()),
+vi.mock(import("@/lib/tour"), async (importOriginal) => ({
+  ...(await importOriginal()),
   startTour: vi.fn(),
 }));
-vi.mock("@/hooks/usePulls", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/usePulls")>()),
+vi.mock(import("@/hooks/usePulls"), async (importOriginal) => ({
+  ...(await importOriginal()),
   usePulls: vi.fn(),
 }));
 
@@ -95,6 +96,43 @@ beforeEach(() => {
   mockDashboard();
 });
 
+const ok = (data: number) => ({ status: "ok" as const, data });
+
+const dots = () => ({
+  github: within(tab(/GitHub/)).queryByTitle("要確認") !== null,
+  cloudflare: within(tab(/Cloudflare/)).queryByTitle("要確認") !== null,
+});
+
+const issue = (
+  component: string,
+  status: ComponentStatus = "major_outage",
+) => ({
+  component,
+  status,
+  incidents: [],
+});
+
+const withStatus = (serviceStatus: Partial<ServiceStatus>) =>
+  mockDashboard({
+    data: dashboard({
+      serviceStatus: { github: [], cloudflare: [], ...serviceStatus },
+      cloudflare: {
+        builds: { status: "error", message: "Cloudflare API 503" },
+      },
+    }),
+  });
+
+const strips = () => screen.queryAllByRole("status").map((s) => s.textContent);
+
+const withTokens = (tokens: DashboardResponse["tokens"]) =>
+  mockDashboard({ data: dashboard({ tokens }) });
+
+const show = (d: DashboardResponse | null) => {
+  mockDashboard({ data: d });
+  render(<DashboardPage />);
+  return dots();
+};
+
 describe("DashboardPage", () => {
   it("GitHub タブに Codespaces・Actions・Copilot を出す", () => {
     render(<DashboardPage />);
@@ -119,16 +157,16 @@ describe("DashboardPage", () => {
   });
 
   it("Cloudflare の使用量が取れていれば各項目のバーを出す", () => {
-    const ok = (data: number) => ({ status: "ok" as const, data });
     mockDashboard({
       data: dashboard({
         cloudflare: {
-          usage: ok({
-            daily: { workersRequests: ok(50_000) },
-            monthly: { r2StorageGb: ok(2) },
-            dayStart: "",
-            monthStart: "",
-          } as never) as never,
+          usage: {
+            status: "ok",
+            data: cloudflareUsage(
+              { workersRequests: ok(50_000) },
+              { r2StorageGb: ok(2) },
+            ),
+          },
         },
       }),
     });
@@ -146,16 +184,6 @@ describe("DashboardPage", () => {
   });
 
   describe("タブの赤い点", () => {
-    const dots = () => ({
-      github: within(tab(/GitHub/)).queryByTitle("要確認") !== null,
-      cloudflare: within(tab(/Cloudflare/)).queryByTitle("要確認") !== null,
-    });
-    const show = (d: DashboardResponse | null) => {
-      mockDashboard({ data: d });
-      render(<DashboardPage />);
-      return dots();
-    };
-
     it("Actions・Workers Builds に失敗があれば点を出す", () => {
       expect(
         show(
@@ -303,27 +331,6 @@ describe("DashboardPage", () => {
   });
 
   describe("公式ステータスページの障害", () => {
-    const issue = (
-      component: string,
-      status: ComponentStatus = "major_outage",
-    ) => ({
-      component,
-      status,
-      incidents: [],
-    });
-    const withStatus = (serviceStatus: Partial<ServiceStatus>) =>
-      mockDashboard({
-        data: dashboard({
-          serviceStatus: { github: [], cloudflare: [], ...serviceStatus },
-          cloudflare: {
-            builds: { status: "error", message: "Cloudflare API 503" },
-          },
-        }),
-      });
-    const strips = () =>
-      screen.queryAllByRole("status").map((s) => s.textContent);
-    const tab = (name: RegExp) => screen.getByRole("tab", { name });
-
     it("障害がなければ帯も印もステータスページへのリンクも出さない", () => {
       render(<DashboardPage />);
       expect(strips()).toEqual([]);
@@ -407,9 +414,6 @@ describe("DashboardPage", () => {
   });
 
   describe("トークンの期限の警告", () => {
-    const withTokens = (tokens: DashboardResponse["tokens"]) =>
-      mockDashboard({ data: dashboard({ tokens }) });
-
     it("期限まで余裕があれば出さない", () => {
       render(<DashboardPage />);
       expect(screen.queryByRole("alert")).toBeNull();

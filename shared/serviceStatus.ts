@@ -40,7 +40,7 @@ export const STATUS_COMPONENTS = {
 } as const satisfies Record<StatusService, Record<string, string>>;
 
 /** ステータスページから拾うコンポーネント名の一覧 */
-export const watchedComponents = (service: StatusService): string[] =>
+export const watchedComponents = (service: StatusService): Array<string> =>
   Object.values(STATUS_COMPONENTS[service]);
 
 // 状態名だけ日本語にする（障害のタイトルは英語のまま。i18n のときにここを差し替える）
@@ -60,5 +60,7 @@ export const issueLabel = (issue: ServiceIssue) =>
   `${STATUS_LABEL[issue.status]}：${issue.component}`;
 
 /** names のどれかに当たる障害だけを残す */
-export const issuesFor = (issues: ServiceIssue[], names: readonly string[]) =>
-  issues.filter((i) => names.includes(i.component));
+export const issuesFor = (
+  issues: Array<ServiceIssue>,
+  names: ReadonlyArray<string>,
+) => issues.filter((i) => names.includes(i.component));

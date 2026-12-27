@@ -137,7 +137,7 @@ for (const [path, fc] of Object.entries(coverage)) {
     const evaluated = (node) => evals.get(leaves(node)[0]);
 
     const report = (node, outcome) => {
-      const text = code.slice(node.start, node.end).replace(/\s+/g, " ");
+      const text = code.slice(node.start, node.end).replaceAll(/\s+/g, " ");
       problems.push(
         `${rel}:${node.loc.start.line}:${node.loc.start.column + 1} 「${text}」が${outcome}になるテストがありません`,
       );
