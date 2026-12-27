@@ -1,4 +1,5 @@
-import { type FormEvent, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
 import { useRepoCandidates } from "@/hooks/usePulls";
 import { MAX_FAVORITES, normalizeRepo } from "../../../shared/repos";
 import {
@@ -16,8 +17,8 @@ import {
 } from "./style.css";
 
 interface Props {
-  favorites: string[];
-  onChange: (favorites: string[]) => void;
+  favorites: Array<string>;
+  onChange: (favorites: Array<string>) => void;
 }
 
 /** 設定の「お気に入り」タブ：PR タブに出すリポジトリを登録する */

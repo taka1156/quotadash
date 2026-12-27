@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, useContext } from "react";
+import type { ReactNode } from "react";
 import { isSevere, issueLabel, STATUS_PAGE } from "@/lib/serviceStatus";
 import type { ServiceIssue, StatusService } from "@/lib/types";
 import {
@@ -14,9 +15,9 @@ import {
 interface Scope {
   service: StatusService;
   /** このパネルに関係するコンポーネントの障害（パネルの帯に出す） */
-  issues: ServiceIssue[];
+  issues: Array<ServiceIssue>;
   /** サービス全体に関係する障害（API など。取得エラーの理由として添える） */
-  common: ServiceIssue[];
+  common: Array<ServiceIssue>;
 }
 
 const ScopeContext = createContext<Scope | null>(null);
@@ -37,7 +38,7 @@ export const IssueStrips = ({
   issues,
 }: {
   service: StatusService;
-  issues: ServiceIssue[];
+  issues: Array<ServiceIssue>;
 }) =>
   issues.length > 0 && (
     <div className={strips}>

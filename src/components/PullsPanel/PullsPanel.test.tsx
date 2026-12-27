@@ -5,14 +5,14 @@ import { ago, NOW, pull, repoPulls } from "@/testing/fixtures";
 import { PullsPanel } from "./PullsPanel";
 import { countActive, iconDraft, iconOpen } from "./style.css";
 
-const ok = (data: RepoPulls[]): SectionState<RepoPulls[]> => ({
+const ok = (data: Array<RepoPulls>): SectionState<Array<RepoPulls>> => ({
   status: "ok",
   data,
 });
 
 const panel = (
-  favorites: string[],
-  pulls: SectionState<RepoPulls[]> | null,
+  favorites: Array<string>,
+  pulls: SectionState<Array<RepoPulls>> | null,
   error: string | null = null,
 ) => render(<PullsPanel favorites={favorites} pulls={pulls} error={error} />);
 

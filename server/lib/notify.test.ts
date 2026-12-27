@@ -13,8 +13,8 @@ import { checkForgottenCodespaces, isForgotten, minutesSince } from "./notify";
 import { sendToAll } from "./push";
 
 vi.mock("./github", () => ({ listCodespaces: vi.fn() }));
-vi.mock("./push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push")>()),
+vi.mock(import("./push"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendToAll: vi.fn(async () => ({ sent: 1, failed: 0, removed: 0 })),
 }));
 
@@ -67,9 +67,9 @@ describe("isForgotten", () => {
   });
 });
 
-describe("checkForgottenCodespaces", () => {
-  const env = (p = {}) => fakeEnv({ ...PUSH_VARS, ...p });
+const env = (p = {}) => fakeEnv({ ...PUSH_VARS, ...p });
 
+describe("checkForgottenCodespaces", () => {
   it("プッシュ通知が未設定なら何もしない", async () => {
     await checkForgottenCodespaces(fakeEnv());
     expect(listCodespaces).not.toHaveBeenCalled();
@@ -81,6 +81,7 @@ describe("checkForgottenCodespaces", () => {
       cs({ last_used_at: ago(45) }),
     ]);
     const e = env({ NOTIFY_AFTER_MIN: "30", REMIND_EVERY_MIN: "120" });
+    const put = vi.spyOn(e.KV, "put");
     await checkForgottenCodespaces(e);
 
     expect(sendToAll).toHaveBeenCalledWith(e, {
@@ -91,8 +92,8 @@ describe("checkForgottenCodespaces", () => {
       badge: 1,
     });
     // Cron のズレを見込んで2分短く
-    expect(e.KV.puts).toEqual([
-      { key: "notified:cs-1", value: "1", options: { expirationTtl: 7080 } },
+    expect(put.mock.calls).toEqual([
+      ["notified:cs-1", "1", { expirationTtl: 7080 }],
     ]);
   });
 
@@ -133,9 +134,10 @@ describe("checkForgottenCodespaces", () => {
       cs({ last_used_at: ago(60) }),
     ]);
     const e = env({ REMIND_EVERY_MIN: "1" });
+    const put = vi.spyOn(e.KV, "put");
     await checkForgottenCodespaces(e);
     expect(sendToAll).toHaveBeenCalledTimes(1);
-    expect(e.KV.puts[0].options).toEqual({ expirationTtl: 60 });
+    expect(put.mock.calls[0][2]).toEqual({ expirationTtl: 60 });
   });
 
   it("60分未満は分だけで出す（59分 → 1時間0分 の境目の手前）", async () => {
@@ -160,8 +162,9 @@ describe("checkForgottenCodespaces", () => {
         cs({ last_used_at: ago(60) }),
       ]);
       const e = env({ REMIND_EVERY_MIN: remind });
+      const put = vi.spyOn(e.KV, "put");
       await checkForgottenCodespaces(e);
-      expect(e.KV.puts[0].options).toEqual({ expirationTtl: ttl });
+      expect(put.mock.calls[0][2]).toEqual({ expirationTtl: ttl });
     },
   );
 

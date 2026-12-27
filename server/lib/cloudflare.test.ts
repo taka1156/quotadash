@@ -1,16 +1,19 @@
 import {
   afterEach,
+  assert,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vite-plus/test";
-import { fakeCache, fakeEnv, json } from "../testing/fakeEnv";
+import { fakeEnv, json } from "../testing/fakeEnv";
+import type { Envelope, RawBuild } from "./cloudflare";
 
 // getWorkersBuilds はモジュール内に1分キャッシュを持つので、テストごとに読み直す
 const load = () => import("./cloudflare");
 
+const EDGE_KEY = "https://codespacedash.internal/workers-builds";
 const NOW = new Date("2026-11-27T05:00:00Z");
 const env = fakeEnv({
   CLOUDFLARE_API_TOKEN: "cf_token",
@@ -18,13 +21,15 @@ const env = fakeEnv({
   TIMEZONE: "UTC",
 });
 
-const ok = (result: unknown, extra: Record<string, unknown> = {}) =>
-  json({ success: true, errors: [], result, ...extra });
+const ok = (
+  result: unknown,
+  extra: Partial<Omit<Envelope<unknown>, "result">> = {},
+) => json({ success: true, errors: [], result, ...extra });
 
 const rawBuild = (
   id: string,
   createdOn: string,
-  p: Record<string, unknown> = {},
+  p: Partial<RawBuild> = {},
 ) => ({
   build_uuid: id,
   status: "stopped",
@@ -66,9 +71,11 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  // Workers のエッジキャッシュ（caches.default）は同じファイルのテストで共有されるので消す
+  await caches.default.delete(EDGE_KEY);
 });
 
 describe("workersConfigured", () => {
@@ -84,50 +91,65 @@ describe("workersConfigured", () => {
   });
 });
 
-describe("getWorkersBuilds", () => {
-  const basic = (): Record<string, Route> => ({
-    "/workers/scripts": () =>
-      ok([
-        { id: "site", tag: "tag-site" },
-        { id: "api", tag: "tag-api" },
-        { id: "nogit", tag: "tag-nogit" },
-        // tag がない Worker は対象外
-        { id: "broken", tag: "" },
-      ]),
-    "/builds/account/limits": () =>
-      ok({
-        build_minutes_refresh_on: "2026-12-10T00:00:00Z",
-        has_reached_build_minutes_limit: true,
+const basic = (): Record<string, Route> => ({
+  "/workers/scripts": () =>
+    ok([
+      { id: "site", tag: "tag-site" },
+      { id: "api", tag: "tag-api" },
+      { id: "nogit", tag: "tag-nogit" },
+      // tag がない Worker は対象外
+      { id: "broken", tag: "" },
+    ]),
+  "/builds/account/limits": () =>
+    ok({
+      build_minutes_refresh_on: "2026-12-10T00:00:00Z",
+      has_reached_build_minutes_limit: true,
+    }),
+  "/builds/builds/latest": () =>
+    ok({
+      builds: {
+        "tag-site": { trigger: { external_script_id: "tag-site" } },
+        // trigger がなければキーの tag を使う
+        "tag-api": {},
+      },
+    }),
+  "/builds/workers/tag-site/builds": () =>
+    ok([rawBuild("s1", "2026-11-26T00:00:00Z")], {
+      result_info: { total_pages: 1 },
+    }),
+  "/builds/workers/tag-api/builds": () =>
+    ok([
+      rawBuild("a1", "2026-11-27T00:00:00Z", {
+        status: "running",
+        build_outcome: undefined,
+        initializing_on: null,
+        running_on: "2026-11-27T00:01:00Z",
+        stopped_on: undefined,
+        build_trigger_metadata: null,
       }),
-    "/builds/builds/latest": () =>
-      ok({
-        builds: {
-          "tag-site": { trigger: { external_script_id: "tag-site" } },
-          // trigger がなければキーの tag を使う
-          "tag-api": {},
-        },
+      rawBuild("a2", "2026-11-25T00:00:00Z", {
+        initializing_on: undefined,
+        build_trigger_metadata: {},
       }),
-    "/builds/workers/tag-site/builds": () =>
-      ok([rawBuild("s1", "2026-11-26T00:00:00Z")], {
-        result_info: { total_pages: 1 },
-      }),
-    "/builds/workers/tag-api/builds": () =>
-      ok([
-        rawBuild("a1", "2026-11-27T00:00:00Z", {
-          status: "running",
-          build_outcome: undefined,
-          initializing_on: null,
-          running_on: "2026-11-27T00:01:00Z",
-          stopped_on: undefined,
-          build_trigger_metadata: null,
-        }),
-        rawBuild("a2", "2026-11-25T00:00:00Z", {
-          initializing_on: undefined,
-          build_trigger_metadata: {},
-        }),
-      ]),
-  });
+    ]),
+});
 
+const page = (n: number, createdOn: string) =>
+  Array.from({ length: 50 }, (_, i) => rawBuild(`p${n}-${i}`, createdOn));
+
+const denied = () =>
+  json(
+    { success: false, errors: [{ code: 10_000, message: "Auth error" }] },
+    403,
+  );
+
+const fail = async (res: () => Response) => {
+  routes({ "/workers/scripts": res, "/builds/account/limits": res });
+  const { getWorkersBuilds } = await load();
+  return getWorkersBuilds(env).catch((error: unknown) => error);
+};
+
+describe("getWorkersBuilds", () => {
   it("Git 連携している Worker のビルドを新しい順にまとめる", async () => {
     routes(basic());
     const { getWorkersBuilds } = await load();
@@ -179,12 +201,13 @@ describe("getWorkersBuilds", () => {
     });
     expect(a2).toMatchObject({ startedAt: null, branch: null });
 
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const init = fetchMock.mock.calls[0][1];
+    assert(init);
     expect(init.headers).toMatchObject({ Authorization: "Bearer cf_token" });
   });
 
   it("Preview（本番以外のブランチ）のビルドも Preview ごとの一覧から取る", async () => {
-    const previewCalls: string[] = [];
+    const previewCalls: Array<string> = [];
     routes({
       ...basic(),
       "/builds/workers/tag-site/previews": (url) => {
@@ -291,9 +314,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("期間の始まりまでページをさかのぼる（最大3ページ）", async () => {
-    const page = (n: number, createdOn: string) =>
-      Array.from({ length: 50 }, (_, i) => rawBuild(`p${n}-${i}`, createdOn));
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),
@@ -317,7 +338,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("期間より古いビルドが出たら、そこでさかのぼるのをやめる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),
@@ -338,7 +359,7 @@ describe("getWorkersBuilds", () => {
   });
 
   it("最後のページまで来たらやめる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/workers/scripts": () => ok([{ id: "w", tag: "t" }]),
       "/builds/account/limits": () => ok({}),
@@ -369,11 +390,6 @@ describe("getWorkersBuilds", () => {
   });
 
   it("全 Worker で失敗したら最初のエラーを投げる", async () => {
-    const denied = () =>
-      json(
-        { success: false, errors: [{ code: 10000, message: "Auth error" }] },
-        403,
-      );
     routes({
       ...basic(),
       "/builds/workers/tag-site/builds": denied,
@@ -426,19 +442,15 @@ describe("getWorkersBuilds", () => {
   });
 
   describe("API のエラー", () => {
-    const fail = async (res: () => Response) => {
-      routes({ "/workers/scripts": res, "/builds/account/limits": res });
-      const { getWorkersBuilds } = await load();
-      return getWorkersBuilds(env).catch((e: unknown) => e);
-    };
-
     it.each([
       ["どちらもない", {}],
       ["トークンだけ", { CLOUDFLARE_API_TOKEN: "t" }],
       ["アカウント ID だけ", { CLOUDFLARE_ACCOUNT_ID: "a" }],
     ])("未設定（%s）なら呼ばずに 500", async (_label, vars) => {
       const { getWorkersBuilds, CloudflareError } = await load();
-      const e = await getWorkersBuilds(fakeEnv(vars)).catch((e: unknown) => e);
+      const e = await getWorkersBuilds(fakeEnv(vars)).catch(
+        (error: unknown) => error,
+      );
       expect(e).toBeInstanceOf(CloudflareError);
       expect(e).toMatchObject({ status: 500 });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -485,6 +497,8 @@ describe("getWorkersBuilds", () => {
 
   describe("キャッシュ", () => {
     it("1分間はメモリのキャッシュを返す", async () => {
+      // エッジキャッシュは Date を進めても切れないので、メモリだけで確かめる
+      vi.stubGlobal("caches", undefined);
       routes(basic());
       const { getWorkersBuilds } = await load();
       const a = await getWorkersBuilds(env);
@@ -498,14 +512,10 @@ describe("getWorkersBuilds", () => {
     });
 
     it("エッジキャッシュがあれば保存し、別の isolate からも使う", async () => {
-      const cache = fakeCache();
-      vi.stubGlobal("caches", { default: cache });
       routes(basic());
 
       const first = await (await load()).getWorkersBuilds(env);
-      const saved = cache.store.get(
-        "https://codespacedash.internal/workers-builds",
-      );
+      const saved = await caches.default.match(EDGE_KEY);
       expect(saved?.headers.get("Cache-Control")).toBe("max-age=60");
 
       // 新しい isolate（モジュールを読み直す）ではエッジキャッシュから返す
@@ -515,7 +525,7 @@ describe("getWorkersBuilds", () => {
       expect(await getWorkersBuilds(env)).toEqual(first);
       expect(fetchMock).not.toHaveBeenCalled();
       // 読んだ結果はメモリにも持つ
-      cache.store.clear();
+      await caches.default.delete(EDGE_KEY);
       expect(await getWorkersBuilds(env)).toEqual(first);
       expect(fetchMock).not.toHaveBeenCalled();
     });

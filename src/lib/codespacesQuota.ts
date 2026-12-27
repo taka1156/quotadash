@@ -1,4 +1,5 @@
-import { GITHUB_PLANS, type GithubPlan } from "./plans";
+import { GITHUB_PLANS } from "./plans";
+import type { GithubPlan } from "./plans";
 import type { BillingUsageSummary } from "./types";
 
 const BASE_CORES = 2;

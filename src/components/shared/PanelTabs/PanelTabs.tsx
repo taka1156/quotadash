@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { type KeyboardEvent, useId } from "react";
+import { useId } from "react";
+import type { KeyboardEvent } from "react";
 import { dot, outageMark, tab, tabs } from "./style.css";
 
 export interface PanelTab<K extends string> {
@@ -20,7 +21,7 @@ export const PanelTabs = <K extends string>({
   className,
   tour,
 }: {
-  items: PanelTab<K>[];
+  items: Array<PanelTab<K>>;
   current: K;
   onChange: (key: K) => void;
   label: string;

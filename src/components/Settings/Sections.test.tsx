@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EMPTY_DEBUG, SAMPLE_DEBUG, type Settings } from "@/hooks/useSettings";
+import { EMPTY_DEBUG, SAMPLE_DEBUG } from "@/hooks/useSettings";
+import type { Settings } from "@/hooks/useSettings";
 import type { ResolvedPlans } from "@/lib/debug";
 import { setPreview } from "@/testing/previewMock";
 import { DebugSection, PlansSection } from "./Sections";
@@ -84,7 +85,23 @@ describe("PlansSection", () => {
         .map((o) => o.textContent),
     ).toEqual(["Copilot Free", "Copilot Pro", "Copilot Pro+"]);
   });
+
+  it("選択肢にない値になっても onChange は呼ばない", () => {
+    const { onChange } = plansSection();
+    fireEvent.change(screen.getByLabelText(/^GitHub/), {
+      target: { value: "unknown" },
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
+
+const select = (name: RegExp, value: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name }), {
+    target: { value },
+  });
+
+const num = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("DebugSection", () => {
   it("オフのときは上書きの項目を触れない", () => {
@@ -119,18 +136,12 @@ describe("DebugSection", () => {
     expect(screen.getByLabelText(/^ActionsLinux/)).toHaveAttribute("step", "1");
     expect(screen.getByLabelText(/^CopilotAI/)).toHaveAttribute("step", "any");
 
-    const select = (name: RegExp, value: string) =>
-      fireEvent.change(screen.getByRole("combobox", { name }), {
-        target: { value },
-      });
     select(/^全項目/, "forbidden");
     select(/^サービスの障害/, "major_outage");
     select(/^GitHub/, "pro");
     select(/^Cloudflare Workers/, "paid");
     select(/^Copilot/, "free");
 
-    const num = (label: RegExp, value: string) =>
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
     num(/^Codespaces2コア/, "1");
     num(/^Codespaces ストレージ/, "2");
     num(/^ActionsLinux/, "3");

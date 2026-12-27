@@ -25,6 +25,9 @@ const Tabs = ({ onChange }: { onChange?: (k: string) => void }) => {
   );
 };
 
+const tabStartingWith = (n: string) =>
+  screen.getByRole("tab", { name: new RegExp(`^${n}`) });
+
 describe("PanelTabs", () => {
   it("選択中のタブだけ aria-selected とフォーカス対象になる", () => {
     render(<Tabs />);
@@ -68,18 +71,16 @@ describe("PanelTabs", () => {
   it("左右キーで隣のタブに移り、端では反対側に回る", () => {
     const onChange = vi.fn();
     render(<Tabs onChange={onChange} />);
-    const tab = (n: string) =>
-      screen.getByRole("tab", { name: new RegExp(`^${n}`) });
 
-    fireEvent.keyDown(tab("A"), { key: "ArrowLeft" });
+    fireEvent.keyDown(tabStartingWith("A"), { key: "ArrowLeft" });
     expect(onChange).toHaveBeenLastCalledWith("c");
-    expect(tab("C")).toHaveFocus();
+    expect(tabStartingWith("C")).toHaveFocus();
 
-    fireEvent.keyDown(tab("C"), { key: "ArrowRight" });
+    fireEvent.keyDown(tabStartingWith("C"), { key: "ArrowRight" });
     expect(onChange).toHaveBeenLastCalledWith("a");
-    expect(tab("A")).toHaveFocus();
+    expect(tabStartingWith("A")).toHaveFocus();
 
-    fireEvent.keyDown(tab("A"), { key: "ArrowRight" });
+    fireEvent.keyDown(tabStartingWith("A"), { key: "ArrowRight" });
     expect(onChange).toHaveBeenLastCalledWith("b");
   });
 

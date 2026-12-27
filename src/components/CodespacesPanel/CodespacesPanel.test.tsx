@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { assert, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BillingUsageSummary, Codespace, SectionState } from "@/lib/types";
 import { ago, codespace, NOW, usageItem } from "@/testing/fixtures";
 import { CodespacesPanel } from "./CodespacesPanel";
@@ -19,7 +19,7 @@ const billing: SectionState<BillingUsageSummary> = {
 };
 
 const panel = (
-  codespaces: SectionState<Codespace[]>,
+  codespaces: SectionState<Array<Codespace>>,
   p: Partial<Parameters<typeof CodespacesPanel>[0]> = {},
 ) =>
   render(
@@ -33,15 +33,22 @@ const panel = (
     />,
   );
 
-const ok = (data: Codespace[]) => ({ status: "ok" as const, data });
+const ok = (data: Array<Codespace>) => ({ status: "ok" as const, data });
 const items = () =>
-  screen
-    .getAllByRole("link", { name: "開く" })
-    .map((a) => a.parentElement?.parentElement as HTMLElement);
+  screen.getAllByRole("link", { name: "開く" }).map((a) => {
+    const item = a.parentElement?.parentElement;
+    assert(item);
+    return item;
+  });
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
 });
+
+const until = (days: number) =>
+  new Date(NOW.getTime() + days * 86_400_000).toISOString();
+
+let done = () => {};
 
 describe("CodespacesPanel", () => {
   describe("無料枠", () => {
@@ -206,9 +213,6 @@ describe("CodespacesPanel", () => {
   });
 
   describe("自動削除", () => {
-    const until = (days: number) =>
-      new Date(NOW.getTime() + days * 86_400_000).toISOString();
-
     it("停止中なら残り日数を出す", () => {
       panel(
         ok([
@@ -294,7 +298,6 @@ describe("CodespacesPanel", () => {
 
     it("確認してから停止し、終わるまでボタンを押せなくする", async () => {
       vi.spyOn(window, "confirm").mockReturnValue(true);
-      let done = () => {};
       const onStop = vi.fn(
         () =>
           new Promise<void>((r) => {

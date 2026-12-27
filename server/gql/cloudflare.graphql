@@ -1,0 +1,248 @@
+# scripts/prune-cloudflare-schema.mjs で作った、使う部分だけのスキーマ（手で直さない）
+
+type Query {
+  viewer: viewer
+}
+
+"""Scalar type string"""
+scalar string
+
+"""Scalar type time.Time"""
+scalar Time
+
+type viewer {
+  accounts(filter: AccountFilter_InputObject): [account!]!
+}
+
+type account {
+  workersInvocationsAdaptive(filter: AccountWorkersInvocationsAdaptiveFilter_InputObject!, limit: uint64!): [AccountWorkersInvocationsAdaptive!]!
+  aiInferenceAdaptiveGroups(filter: AccountAiInferenceAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountAiInferenceAdaptiveGroups!]!
+  d1AnalyticsAdaptiveGroups(filter: AccountD1AnalyticsAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountD1AnalyticsAdaptiveGroups!]!
+  kvOperationsAdaptiveGroups(filter: AccountKvOperationsAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountKvOperationsAdaptiveGroups!]!
+  r2OperationsAdaptiveGroups(filter: AccountR2OperationsAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountR2OperationsAdaptiveGroups!]!
+  r2StorageAdaptiveGroups(filter: AccountR2StorageAdaptiveGroupsFilter_InputObject!, limit: uint64!, orderBy: [AccountR2StorageAdaptiveGroupsOrderBy!]): [AccountR2StorageAdaptiveGroups!]!
+  kvStorageAdaptiveGroups(filter: AccountKvStorageAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountKvStorageAdaptiveGroups!]!
+  d1StorageAdaptiveGroups(filter: AccountD1StorageAdaptiveGroupsFilter_InputObject!, limit: uint64!): [AccountD1StorageAdaptiveGroups!]!
+}
+
+input AccountFilter_InputObject {
+  accountTag: string!
+}
+
+type AccountWorkersInvocationsAdaptive {
+  sum: AccountWorkersInvocationsAdaptiveSum
+}
+
+"""Scalar type uint64"""
+scalar uint64
+
+input AccountWorkersInvocationsAdaptiveFilter_InputObject {
+  datetime_geq: Time
+  datetime_lt: Time
+}
+
+type AccountWorkersInvocationsAdaptiveSum {
+  requests: uint64!
+}
+
+type AccountAiInferenceAdaptiveGroups {
+  sum: AccountAiInferenceAdaptiveGroupsSum
+}
+
+input AccountAiInferenceAdaptiveGroupsFilter_InputObject {
+  datetime_geq: Time
+  datetime_lt: Time
+}
+
+type AccountAiInferenceAdaptiveGroupsSum {
+  totalNeurons: float64!
+}
+
+"""Scalar type float64"""
+scalar float64
+
+"""Scalar type types.Date"""
+scalar Date
+
+type AccountD1AnalyticsAdaptiveGroups {
+  sum: AccountD1AnalyticsAdaptiveGroupsSum
+}
+
+input AccountD1AnalyticsAdaptiveGroupsFilter_InputObject {
+  date_geq: Date
+  date_leq: Date
+}
+
+type AccountD1AnalyticsAdaptiveGroupsSum {
+  rowsRead: uint64!
+  rowsWritten: uint64!
+}
+
+type AccountKvOperationsAdaptiveGroups {
+  sum: AccountKvOperationsAdaptiveGroupsSum
+  dimensions: AccountKvOperationsAdaptiveGroupsDimensions
+}
+
+input AccountKvOperationsAdaptiveGroupsFilter_InputObject {
+  date_geq: Date
+  date_leq: Date
+}
+
+type AccountKvOperationsAdaptiveGroupsSum {
+  requests: uint64!
+}
+
+type AccountKvOperationsAdaptiveGroupsDimensions {
+  actionType: string!
+}
+
+type AccountR2OperationsAdaptiveGroups {
+  sum: AccountR2OperationsAdaptiveGroupsSum
+  dimensions: AccountR2OperationsAdaptiveGroupsDimensions
+}
+
+input AccountR2OperationsAdaptiveGroupsFilter_InputObject {
+  datetime_geq: Time
+  datetime_lt: Time
+}
+
+type AccountR2OperationsAdaptiveGroupsSum {
+  requests: uint64!
+}
+
+type AccountR2OperationsAdaptiveGroupsDimensions {
+  actionType: string!
+}
+
+type AccountR2StorageAdaptiveGroups {
+  max: AccountR2StorageAdaptiveGroupsMax
+  dimensions: AccountR2StorageAdaptiveGroupsDimensions
+}
+
+input AccountR2StorageAdaptiveGroupsFilter_InputObject {
+  datetime_geq: Time
+  datetime_lt: Time
+}
+
+""""""
+enum AccountR2StorageAdaptiveGroupsOrderBy {
+  """bucketName ascending"""
+  bucketName_ASC
+
+  """bucketName descending"""
+  bucketName_DESC
+
+  """date ascending"""
+  date_ASC
+
+  """date descending"""
+  date_DESC
+
+  """datetimeFifteenMinutes ascending"""
+  datetimeFifteenMinutes_ASC
+
+  """datetimeFifteenMinutes descending"""
+  datetimeFifteenMinutes_DESC
+
+  """datetimeFiveMinutes ascending"""
+  datetimeFiveMinutes_ASC
+
+  """datetimeFiveMinutes descending"""
+  datetimeFiveMinutes_DESC
+
+  """datetimeHour ascending"""
+  datetimeHour_ASC
+
+  """datetimeHour descending"""
+  datetimeHour_DESC
+
+  """datetimeMinute ascending"""
+  datetimeMinute_ASC
+
+  """datetimeMinute descending"""
+  datetimeMinute_DESC
+
+  """datetime ascending"""
+  datetime_ASC
+
+  """datetime descending"""
+  datetime_DESC
+
+  """max(metadataSize) ascending"""
+  max_metadataSize_ASC
+
+  """max(metadataSize) descending"""
+  max_metadataSize_DESC
+
+  """max(objectCount) ascending"""
+  max_objectCount_ASC
+
+  """max(objectCount) descending"""
+  max_objectCount_DESC
+
+  """max(payloadSize) ascending"""
+  max_payloadSize_ASC
+
+  """max(payloadSize) descending"""
+  max_payloadSize_DESC
+
+  """max(uploadCount) ascending"""
+  max_uploadCount_ASC
+
+  """max(uploadCount) descending"""
+  max_uploadCount_DESC
+
+  """storageClass ascending"""
+  storageClass_ASC
+
+  """storageClass descending"""
+  storageClass_DESC
+}
+
+type AccountR2StorageAdaptiveGroupsMax {
+  payloadSize: uint64!
+  metadataSize: uint64!
+}
+
+type AccountR2StorageAdaptiveGroupsDimensions {
+  datetime: Time!
+  bucketName: string!
+}
+
+type AccountKvStorageAdaptiveGroups {
+  max: AccountKvStorageAdaptiveGroupsMax
+  dimensions: AccountKvStorageAdaptiveGroupsDimensions
+}
+
+input AccountKvStorageAdaptiveGroupsFilter_InputObject {
+  date_geq: Date
+  date_leq: Date
+}
+
+type AccountKvStorageAdaptiveGroupsMax {
+  byteCount: uint64!
+}
+
+type AccountKvStorageAdaptiveGroupsDimensions {
+  date: Date!
+  namespaceId: string!
+}
+
+type AccountD1StorageAdaptiveGroups {
+  max: AccountD1StorageAdaptiveGroupsMax
+  dimensions: AccountD1StorageAdaptiveGroupsDimensions
+}
+
+input AccountD1StorageAdaptiveGroupsFilter_InputObject {
+  date_geq: Date
+  date_leq: Date
+}
+
+type AccountD1StorageAdaptiveGroupsMax {
+  databaseSizeBytes: uint64!
+}
+
+type AccountD1StorageAdaptiveGroupsDimensions {
+  date: Date!
+  databaseId: string!
+}

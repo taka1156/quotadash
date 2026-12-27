@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 
 type P = { children?: ReactNode; data?: unknown; dataKey?: string };
 
-const box =
-  (name: string) =>
-  ({ children, data, dataKey }: P) => (
+const box = (name: string) => {
+  const Box = ({ children, data, dataKey }: P) => (
     <div
       data-chart={name}
       data-key={dataKey}
@@ -15,6 +14,9 @@ const box =
       {children}
     </div>
   );
+  Box.displayName = name;
+  return Box;
+};
 
 export const ResponsiveContainer = box("ResponsiveContainer");
 export const BarChart = box("BarChart");

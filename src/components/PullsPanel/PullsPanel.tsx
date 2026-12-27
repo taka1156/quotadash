@@ -48,9 +48,9 @@ import {
 
 interface Props {
   /** 登録した順のお気に入り（owner/repo） */
-  favorites: string[];
+  favorites: Array<string>;
   /** まだ取れていなければ null */
-  pulls: SectionState<RepoPulls[]> | null;
+  pulls: SectionState<Array<RepoPulls>> | null;
   /** 通信そのものの失敗 */
   error: string | null;
 }

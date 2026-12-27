@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EMPTY_DEBUG, type Settings } from "@/hooks/useSettings";
+import { EMPTY_DEBUG } from "@/hooks/useSettings";
+import type { Settings } from "@/hooks/useSettings";
 import { codespacesQuota } from "./codespacesQuota";
 import { applyDebug, applyPullsDebug, resolvePlans } from "./debug";
-import {
-  type BillingUsageItem,
-  type DashboardResponse,
-  okData,
-  type PullsResponse,
+import { okData } from "./types";
+import type {
+  BillingUsageItem,
+  DashboardResponse,
+  PullsResponse,
 } from "./types";
 
 const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
@@ -23,7 +24,7 @@ const item = (p: Partial<BillingUsageItem>): BillingUsageItem => ({
   ...p,
 });
 
-const data = (usageItems: BillingUsageItem[]): DashboardResponse => ({
+const data = (usageItems: Array<BillingUsageItem>): DashboardResponse => ({
   user: {
     login: "u",
     name: null,
@@ -102,27 +103,27 @@ describe("applyDebug（Codespaces ストレージ）", () => {
   });
 });
 
-describe("resolvePlans（Workers）", () => {
-  const withWorkers = (
-    detectedPlan: "free" | "paid" | null,
-  ): DashboardResponse => ({
-    ...data([]),
-    cloudflare: {
-      usage: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
-      builds: {
-        status: "ok",
-        data: {
-          builds: [],
-          workerCount: 1,
-          usedMinutes: 0,
-          period: { start: "", end: "" },
-          detectedPlan,
-          limitReached: false,
-        },
+const withWorkers = (
+  detectedPlan: "free" | "paid" | null,
+): DashboardResponse => ({
+  ...data([]),
+  cloudflare: {
+    usage: { status: "unconfigured", setting: "CLOUDFLARE_API_TOKEN" },
+    builds: {
+      status: "ok",
+      data: {
+        builds: [],
+        workerCount: 1,
+        usedMinutes: 0,
+        period: { start: "", end: "" },
+        detectedPlan,
+        limitReached: false,
       },
     },
-  });
+  },
+});
 
+describe("resolvePlans（Workers）", () => {
   it("自動なら API から推定したプランを使う", () => {
     const s = settings({});
     s.debug.enabled = false;
@@ -179,13 +180,13 @@ describe("applyDebug（取得状態の上書き）", () => {
   });
 });
 
-describe("resolvePlans（GitHub・Copilot）", () => {
-  const off = (p: Partial<Settings> = {}) => {
-    const s = { ...settings({}), ...p };
-    s.debug = { ...s.debug, enabled: false };
-    return s;
-  };
+const off = (p: Partial<Settings> = {}) => {
+  const s = { ...settings({}), ...p };
+  s.debug = { ...s.debug, enabled: false };
+  return s;
+};
 
+describe("resolvePlans（GitHub・Copilot）", () => {
   it("自動なら API のプラン名から判定する", () => {
     const d = { ...data([]), user: { ...data([]).user, plan: "pro" } };
     expect(resolvePlans(off(), d)).toMatchObject({

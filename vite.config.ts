@@ -1,9 +1,12 @@
 import { resolve } from "node:path";
+import cloudflareOxlint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
-import { defineConfig, type Plugin, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins } from "vite-plus";
+import type { Plugin } from "vite-plus";
 
 const PAGES_MODE = "pages";
 const alias = { "@": resolve(import.meta.dirname, "./src") };
@@ -23,95 +26,80 @@ export default defineConfig(({ mode }) => {
     fmt: {
       printWidth: 80,
       sortImports: { newlinesBetween: false },
-      ignorePatterns: [
-        // 文書は手で整える
-        "**/*.md",
-      ],
+      ignorePatterns: ["**/*.md", "server/gen/**", "server/gql/**"],
       overrides: [
         { files: ["**/*.jsonc"], options: { trailingComma: "none" } },
       ],
     },
     lint: {
-      plugins: [
-        "eslint",
-        "typescript",
-        "unicorn",
-        "oxc",
-        "react",
-        "jsx-a11y",
-        "vitest",
+      extends: [cloudflareOxlint],
+      env: cloudflareOxlint.env,
+      ignorePatterns: [
+        ...cloudflareOxlint.ignorePatterns,
+        "server/gen/**",
+        "server/gql/**",
       ],
+
+      categories: { correctness: "error" },
+
+      plugins: ["jsx-a11y", "vitest"],
+
+      options: { typeAware: true, typeCheck: true, denyWarnings: true },
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
       rules: {
+        "jsx-a11y/prefer-tag-over-role": "off",
+
+        "vitest/require-mock-type-parameters": "off",
+        "vitest/valid-expect": ["error", { maxArgs: 2 }],
+
         "vite-plus/prefer-vite-plus-imports": "error",
         "vite-plus/vitest-matcher-types": "error",
-        curly: "error",
-        "prefer-const": "error",
+
         "prefer-template": "error",
         "no-unused-vars": [
           "error",
           { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
         ],
-        "typescript/no-explicit-any": "error",
-        "typescript/no-non-null-assertion": "error",
-        "react/rules-of-hooks": "error",
-        "react/exhaustive-deps": "error",
         "react/only-export-components": [
           "error",
           { allowConstantExport: true },
         ],
-        // マウント時の取得（effect から fetch して state に入れる）は意図した使い方
         "react/set-state-in-effect": "off",
-        // role="status" は output に置き換えず、そのまま使う
-        "jsx-a11y/prefer-tag-over-role": "off",
-        // モックの型は typeCheck で確かめている
-        "vitest/require-mock-type-parameters": "off",
-        // Vitest の expect は第2引数にメッセージを取れる
-        "vitest/valid-expect": ["error", { maxArgs: 2 }],
       },
+
       overrides: [
         {
-          // Fast Refresh の対象にならないファイル
           files: ["**/*.test.tsx", "src/testing/**"],
           rules: { "react/only-export-components": "off" },
         },
         {
-          // datalist の option は value が候補の表示になるので、ラベルはいらない
           files: ["src/components/Settings/FavoritesTab.tsx"],
           rules: { "jsx-a11y/control-has-associated-label": "off" },
         },
         {
-          // fetch のモックは input や body を String() で文字列にして確かめる
           files: ["**/*.test.{ts,tsx}"],
           rules: { "typescript/no-base-to-string": "off" },
         },
         {
-          // JS は型チェックされないので、未定義の変数は lint で見つける
-          files: ["public/**/*.js"],
-          env: { serviceworker: true },
-          rules: { "no-undef": "error" },
+          files: ["server/**", "src/main.tsx", "scripts/**"],
+          rules: { "no-console": "off" },
         },
         {
-          files: ["scripts/**/*.mjs"],
-          env: { node: true },
-          rules: { "no-undef": "error" },
+          files: ["public/**/*.js"],
+          env: { serviceworker: true },
         },
       ],
-      options: { typeAware: true, typeCheck: true, denyWarnings: true },
     },
     base: isPages ? (process.env.PAGES_BASE ?? "/quotadash/") : "/",
     resolve: { alias },
     plugins: lazyPlugins(() => [
       react(),
       vanillaExtractPlugin({ identifiers: isPages ? "short" : undefined }),
-      // server/index.ts(Hono) を Workers ランタイムで動かす。dev でも /api が同じオリジンで動く
-      // （テストは Node / jsdom で動かすので読み込まない）
       !isPages && !isTest && cloudflare(),
       isPages && stripManifest(),
       mode === "analyze" && visualizer(),
     ]),
     build: isPages ? { outDir: "dist-pages" } : undefined,
-    // ベンダー分割はブラウザ向けのビルドだけ（Worker は1ファイルのままでよい）
     environments: {
       client: {
         build: {
@@ -142,21 +130,21 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      // extends: false … ルートのプラグインを引き継がず、必要なものだけを各プロジェクトで読む
       projects: [
         {
           extends: false,
-          // Worker（Hono）と共有の型・関数
+          plugins: [
+            cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } }),
+          ],
           resolve: { alias },
           test: {
             name: "server",
             include: ["server/**/*.test.ts", "shared/**/*.test.ts"],
-            environment: "node",
+            setupFiles: ["./server/testing/setup.ts"],
           },
         },
         {
           extends: false,
-          // React・Service Worker
           plugins: [react(), vanillaExtractPlugin()],
           resolve: { alias },
           test: {
@@ -168,16 +156,15 @@ export default defineConfig(({ mode }) => {
         },
       ],
       coverage: {
-        // istanbul は && / || / ?? の各項も分岐として数えるので、
-        // 分岐（C1）に加えて条件（C2）の真偽も網羅できているかを確認できる
         provider: "istanbul",
         include: ["src/**", "server/**/*.ts", "shared/**/*.ts", "public/sw.js"],
         exclude: [
           "**/*.test.{ts,tsx}",
           "**/testing/**",
-          // スタイル定義（vanilla-extract）と型だけのファイル
           "**/*.css.ts",
           "src/lib/types.ts",
+          "server/gen/**",
+          "server/gql/**",
         ],
         reporter: ["text", "html", "json", "json-summary"],
         thresholds: {

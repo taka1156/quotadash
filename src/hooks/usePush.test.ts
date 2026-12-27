@@ -10,14 +10,21 @@ import {
 import { api } from "@/lib/api";
 import { usePush } from "./usePush";
 
-vi.mock("@/lib/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/api")>()),
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+vi.mock(import("@/lib/api"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  api: {
+    ...(await importOriginal()).api,
+    pushConfig: vi.fn(),
+    subscribe: vi.fn(),
+    unsubscribe: vi.fn(),
+    sendTest: vi.fn(),
+  },
 }));
 
-const get = vi.mocked(api.get);
-const post = vi.mocked(api.post);
-const del = vi.mocked(api.delete);
+const config = vi.mocked(api.pushConfig);
+const subscribe = vi.mocked(api.subscribe);
+const unsubscribe = vi.mocked(api.unsubscribe);
+const sendTest = vi.mocked(api.sendTest);
 
 const flush = () => act(async () => {});
 
@@ -73,9 +80,10 @@ const env = (p: {
 };
 
 beforeEach(() => {
-  get.mockReset().mockResolvedValue({ enabled: true, publicKey: "BAa-_w" });
-  post.mockReset().mockResolvedValue({ ok: true });
-  del.mockReset().mockResolvedValue({ ok: true });
+  config.mockReset().mockResolvedValue({ enabled: true, publicKey: "BAa-_w" });
+  subscribe.mockReset().mockResolvedValue(undefined);
+  unsubscribe.mockReset().mockResolvedValue(undefined);
+  sendTest.mockReset().mockResolvedValue(undefined);
   pushManager.getSubscription.mockReset().mockResolvedValue(null);
   pushManager.subscribe.mockReset().mockResolvedValue(sub);
   sub.unsubscribe.mockClear();
@@ -99,7 +107,7 @@ describe("usePush の状態", () => {
     const a = renderHook(() => usePush());
     await flush();
     expect(a.result.current.status).toBe("off");
-    expect(get).toHaveBeenCalledWith("/push/config");
+    expect(config).toHaveBeenCalled();
 
     pushManager.getSubscription.mockResolvedValue(sub);
     const b = renderHook(() => usePush());
@@ -109,7 +117,7 @@ describe("usePush の状態", () => {
 
   it("サーバーで未設定なら disabled", async () => {
     supportPush();
-    get.mockResolvedValue({ enabled: false, publicKey: null });
+    config.mockResolvedValue({ enabled: false, publicKey: null });
     const { result } = renderHook(() => usePush());
     await flush();
     expect(result.current.status).toBe("disabled");
@@ -125,7 +133,7 @@ describe("usePush の状態", () => {
 
   it("確認中に失敗したら unsupported", async () => {
     supportPush();
-    get.mockRejectedValue(new Error("x"));
+    config.mockRejectedValue(new Error("x"));
     const { result } = renderHook(() => usePush());
     await flush();
     expect(result.current.status).toBe("unsupported");
@@ -160,7 +168,7 @@ describe("usePush の状態", () => {
       const { result } = renderHook(() => usePush());
       await flush();
       expect(result.current.status).toBe("unsupported");
-      expect(get).not.toHaveBeenCalled();
+      expect(config).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -195,6 +203,8 @@ describe("usePush の状態", () => {
   });
 });
 
+let grant = (_: string) => {};
+
 describe("subscribe", () => {
   beforeEach(supportPush);
 
@@ -208,7 +218,7 @@ describe("subscribe", () => {
     expect(opts.userVisibleOnly).toBe(true);
     // base64url（パディングなし）をバイト列にする: "BAa-_w" → 04 06 be ff
     expect([...opts.applicationServerKey]).toEqual([0x04, 0x06, 0xbe, 0xff]);
-    expect(post).toHaveBeenCalledWith("/push/subscriptions", sub.toJSON());
+    expect(subscribe).toHaveBeenCalledWith(sub.toJSON());
     expect(result.current).toMatchObject({
       status: "on",
       busy: false,
@@ -221,7 +231,7 @@ describe("subscribe", () => {
     ["BAa", [0x04, 0x06]],
     ["BAa-", [0x04, 0x06, 0xbe]],
   ])("公開鍵 %s のパディングを補う", async (publicKey, bytes) => {
-    get.mockResolvedValue({ enabled: true, publicKey });
+    config.mockResolvedValue({ enabled: true, publicKey });
     const { result } = renderHook(() => usePush());
     await flush();
     await act(() => result.current.subscribe());
@@ -236,7 +246,7 @@ describe("subscribe", () => {
     pushManager.getSubscription.mockResolvedValue(sub);
     await act(() => result.current.subscribe());
     expect(pushManager.subscribe).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalled();
+    expect(subscribe).toHaveBeenCalled();
     expect(result.current.status).toBe("on");
   });
 
@@ -258,7 +268,7 @@ describe("subscribe", () => {
   it("公開鍵がなければ disabled", async () => {
     const { result } = renderHook(() => usePush());
     await flush();
-    get.mockResolvedValue({ enabled: false, publicKey: null });
+    config.mockResolvedValue({ enabled: false, publicKey: null });
     await act(() => result.current.subscribe());
     expect(result.current.status).toBe("disabled");
   });
@@ -269,7 +279,7 @@ describe("subscribe", () => {
   ])("失敗したらエラーを持つ（%s）", async (err, text) => {
     const { result } = renderHook(() => usePush());
     await flush();
-    post.mockRejectedValue(err);
+    subscribe.mockRejectedValue(err);
     await act(() => result.current.subscribe());
     expect(result.current).toMatchObject({
       error: text,
@@ -279,7 +289,6 @@ describe("subscribe", () => {
   });
 
   it("処理中は busy", async () => {
-    let grant = (_: string) => {};
     notification.requestPermission.mockReturnValue(
       new Promise((r) => {
         grant = r;
@@ -308,9 +317,7 @@ describe("unsubscribe", () => {
     const { result } = renderHook(() => usePush());
     await flush();
     await act(() => result.current.unsubscribe());
-    expect(del).toHaveBeenCalledWith("/push/subscriptions", {
-      endpoint: sub.endpoint,
-    });
+    expect(unsubscribe).toHaveBeenCalledWith(sub.endpoint);
     expect(sub.unsubscribe).toHaveBeenCalled();
     expect(result.current.status).toBe("off");
   });
@@ -319,7 +326,7 @@ describe("unsubscribe", () => {
     const { result } = renderHook(() => usePush());
     await flush();
     await act(() => result.current.unsubscribe());
-    expect(del).not.toHaveBeenCalled();
+    expect(unsubscribe).not.toHaveBeenCalled();
     expect(result.current.status).toBe("off");
   });
 
@@ -330,7 +337,7 @@ describe("unsubscribe", () => {
     pushManager.getSubscription.mockResolvedValue(sub);
     const { result } = renderHook(() => usePush());
     await flush();
-    del.mockRejectedValue(err);
+    unsubscribe.mockRejectedValue(err);
     await act(() => result.current.unsubscribe());
     expect(result.current).toMatchObject({
       error: text,
@@ -347,7 +354,7 @@ describe("sendTest", () => {
     const { result } = renderHook(() => usePush());
     await flush();
     await act(() => result.current.sendTest());
-    expect(post).toHaveBeenCalledWith("/push/test");
+    expect(sendTest).toHaveBeenCalled();
     expect(result.current).toMatchObject({ error: null, busy: false });
   });
 
@@ -357,7 +364,7 @@ describe("sendTest", () => {
   ])("失敗したらエラーを持つ（%s）", async (err, text) => {
     const { result } = renderHook(() => usePush());
     await flush();
-    post.mockRejectedValue(err);
+    sendTest.mockRejectedValue(err);
     await act(() => result.current.sendTest());
     expect(result.current.error).toBe(text);
   });

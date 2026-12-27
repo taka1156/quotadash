@@ -6,13 +6,40 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { fakeCache, fakeEnv, json } from "../testing/fakeEnv";
+import type { z } from "zod";
+import { fakeEnv, json } from "../testing/fakeEnv";
+import type {
+  BillingReportSchema,
+  BillingSummarySchema,
+  CodespacesSchema,
+  WorkflowRunsSchema,
+} from "./githubSchemas";
+
+// 仮データの上書きは GitHub の応答のスキーマ（Kubb の生成から絞ったもの）に合わせる
+type RawCodespace = z.input<typeof CodespacesSchema>["codespaces"][number];
+type SummaryItem = NonNullable<
+  z.input<typeof BillingSummarySchema>["usageItems"]
+>[number];
+type ReportItem = NonNullable<
+  z.input<typeof BillingReportSchema>["usageItems"]
+>[number];
+type RawRun = z.input<typeof WorkflowRunsSchema>["workflow_runs"][number];
 
 // getUser・listRecentRuns はモジュール内にキャッシュを持つので、テストごとに読み直す
 const load = () => import("./github");
 
+const EDGE_KEY = "https://codespacedash.internal/actions-runs";
 const NOW = new Date("2026-11-27T05:00:00Z");
 const env = fakeEnv();
+
+// GET /user の応答（使うフィールドが仕様どおりそろったもの）
+const userBody = (p: { plan?: { name?: string } } = {}) => ({
+  login: "me",
+  name: null,
+  avatar_url: "https://avatars.example/me",
+  html_url: "https://github.com/me",
+  ...p,
+});
 const fetchMock = vi.fn<typeof fetch>();
 
 type Route = (url: URL, init?: RequestInit) => Response;
@@ -35,14 +62,16 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  // Workers のエッジキャッシュ（caches.default）は同じファイルのテストで共有されるので消す
+  await caches.default.delete(EDGE_KEY);
 });
 
 describe("GitHub API の呼び出し", () => {
   it("トークンと必要なヘッダーを付ける", async () => {
-    routes({ "/user": () => json({ login: "me" }) });
+    routes({ "/user": () => json(userBody()) });
     const { getUser } = await load();
     await getUser(env);
     const [url, init] = fetchMock.mock.calls[0];
@@ -58,7 +87,7 @@ describe("GitHub API の呼び出し", () => {
   it("トークンがなければ呼ばずにエラー", async () => {
     const { getUser, GithubError } = await load();
     const e = await getUser(fakeEnv({ GITHUB_TOKEN: "" })).catch(
-      (e: unknown) => e,
+      (error: unknown) => error,
     );
     expect(e).toBeInstanceOf(GithubError);
     expect(e).toMatchObject({ status: 500 });
@@ -90,8 +119,8 @@ describe("getUser", () => {
         json({
           login: "me",
           name: "Me",
-          avatar_url: "a",
-          html_url: "h",
+          avatar_url: "https://avatars.example/me",
+          html_url: "https://github.com/me",
           email: "secret@example.com",
           plan: { name: "pro", space: 1 },
         }),
@@ -100,20 +129,29 @@ describe("getUser", () => {
     expect(await getUser(env)).toEqual({
       login: "me",
       name: "Me",
-      avatar_url: "a",
-      html_url: "h",
+      avatar_url: "https://avatars.example/me",
+      html_url: "https://github.com/me",
       plan: "pro",
     });
   });
 
+  it("応答の形が違えば 502", async () => {
+    routes({ "/user": () => json({ login: "me" }) });
+    const { getUser } = await load();
+    await expect(getUser(env)).rejects.toMatchObject({
+      status: 502,
+      message: "GitHub API の応答の形が違います: /user",
+    });
+  });
+
   it("プランが返らなければ null", async () => {
-    routes({ "/user": () => json({ login: "me", plan: {} }) });
+    routes({ "/user": () => json(userBody({ plan: {} })) });
     const { getUser } = await load();
     expect((await getUser(env)).plan).toBeNull();
   });
 
   it("10分間はキャッシュを使う", async () => {
-    routes({ "/user": () => json({ login: "me" }) });
+    routes({ "/user": () => json(userBody()) });
     const { getUser } = await load();
     await getUser(env);
     vi.setSystemTime(NOW.getTime() + 10 * 60_000 - 1);
@@ -125,18 +163,18 @@ describe("getUser", () => {
   });
 });
 
-describe("トークンの期限", () => {
-  const withExpiration = (value: string | null) =>
-    routes({
-      "/user": () => {
-        const res = json({ login: "me" });
-        if (value !== null) {
-          res.headers.set("GitHub-Authentication-Token-Expiration", value);
-        }
-        return res;
-      },
-    });
+const withExpiration = (value: string | null) =>
+  routes({
+    "/user": () => {
+      const res = json(userBody());
+      if (value !== null) {
+        res.headers.set("GitHub-Authentication-Token-Expiration", value);
+      }
+      return res;
+    },
+  });
 
+describe("トークンの期限", () => {
   it("/user の応答ヘッダーから読み、追加のリクエストはしない", async () => {
     withExpiration("2026-12-03 00:00:00 UTC");
     const { getUser, getGithubToken } = await load();
@@ -172,31 +210,31 @@ describe("トークンの期限", () => {
   );
 });
 
-describe("listCodespaces", () => {
-  const raw = (id: number, p: Record<string, unknown> = {}) => ({
-    id,
-    name: `cs-${id}`,
-    display_name: `CS ${id}`,
-    state: "Available",
-    machine: {
-      name: "basicLinux32gb",
-      display_name: "2 cores",
-      cpus: 2,
-      memory_in_bytes: 8,
-      storage_in_bytes: 32,
-      operating_system: "linux",
-    },
-    repository: { full_name: "me/repo", html_url: "https://x", id: 9 },
-    created_at: "c",
-    last_used_at: "l",
-    location: "EastUs",
-    retention_expires_at: "r",
-    idle_timeout_minutes: 30,
-    web_url: "w",
-    owner: { login: "me" },
-    ...p,
-  });
+const raw = (id: number, p: Partial<RawCodespace> = {}) => ({
+  id,
+  name: `cs-${id}`,
+  display_name: `CS ${id}`,
+  state: "Available",
+  machine: {
+    name: "basicLinux32gb",
+    display_name: "2 cores",
+    cpus: 2,
+    memory_in_bytes: 8,
+    storage_in_bytes: 32,
+    operating_system: "linux",
+  },
+  repository: { full_name: "me/repo", html_url: "https://x", id: 9 },
+  created_at: "2026-11-01T00:00:00Z",
+  last_used_at: "2026-11-02T00:00:00Z",
+  location: "EastUs",
+  retention_expires_at: "2026-12-01T00:00:00Z",
+  idle_timeout_minutes: 30,
+  web_url: "https://github.com/codespaces/w",
+  owner: { login: "me" },
+  ...p,
+});
 
+describe("listCodespaces", () => {
   it("必要なフィールドだけにして、未 push の変更をまとめる", async () => {
     routes({
       "/user/codespaces": () =>
@@ -211,6 +249,7 @@ describe("listCodespaces", () => {
             }),
             raw(2, { git_status: { has_unpushed_changes: true } }),
             raw(3, {
+              display_name: undefined,
               git_status: {},
               machine: null,
               retention_expires_at: undefined,
@@ -235,14 +274,15 @@ describe("listCodespaces", () => {
         storage_in_bytes: 32,
       },
       repository: { full_name: "me/repo", html_url: "https://x" },
-      created_at: "c",
-      last_used_at: "l",
+      created_at: "2026-11-01T00:00:00Z",
+      last_used_at: "2026-11-02T00:00:00Z",
       location: "EastUs",
-      retention_expires_at: "r",
+      retention_expires_at: "2026-12-01T00:00:00Z",
       idle_timeout_minutes: 30,
-      web_url: "w",
+      web_url: "https://github.com/codespaces/w",
       has_unpushed_changes: true,
     });
+    expect(cs[2].display_name).toBeNull();
     expect(cs.map((c) => c.has_unpushed_changes)).toEqual([
       true,
       true,
@@ -257,7 +297,7 @@ describe("listCodespaces", () => {
   });
 
   it("total_count に届くまでページをたどる", async () => {
-    const pages: number[] = [];
+    const pages: Array<number> = [];
     routes({
       "/user/codespaces": (url) => {
         const page = Number(url.searchParams.get("page"));
@@ -393,34 +433,36 @@ describe("getBillingSummary / getPremiumRequests", () => {
   });
 });
 
+const item = (sku: string, p: Partial<SummaryItem> = {}) => ({
+  product: "actions",
+  sku,
+  unitType: "minutes",
+  pricePerUnit: 0.006,
+  grossQuantity: 999,
+  grossAmount: 999,
+  discountQuantity: 0,
+  discountAmount: 0,
+  netQuantity: 0,
+  netAmount: 0,
+  ...p,
+});
+
+const line = (p: Partial<ReportItem>) => ({
+  product: "Actions",
+  sku: "actions_linux",
+  unitType: "minutes",
+  pricePerUnit: 0.006,
+  quantity: 100,
+  grossAmount: 0.6,
+  discountAmount: 0.6,
+  netAmount: 0,
+  repositoryName: "me/private-app",
+  ...p,
+});
+
 describe("getBillingSummary：公開リポジトリの Actions を除く", () => {
   const p = { year: 2026, month: 11 };
-  const item = (sku: string, p: Record<string, unknown> = {}) => ({
-    product: "actions",
-    sku,
-    unitType: "minutes",
-    pricePerUnit: 0.006,
-    grossQuantity: 999,
-    grossAmount: 999,
-    discountQuantity: 0,
-    discountAmount: 0,
-    netQuantity: 0,
-    netAmount: 0,
-    ...p,
-  });
   const codespaces = item("cs", { product: "codespaces", unitType: "hours" });
-  const line = (p: Record<string, unknown>) => ({
-    product: "Actions",
-    sku: "actions_linux",
-    unitType: "minutes",
-    pricePerUnit: 0.006,
-    quantity: 100,
-    grossAmount: 0.6,
-    discountAmount: 0.6,
-    netAmount: 0,
-    repositoryName: "me/private-app",
-    ...p,
-  });
   const summary = () =>
     json({
       timePeriod: p,
@@ -557,35 +599,31 @@ describe("getBillingSummary：公開リポジトリの Actions を除く", () =>
   });
 });
 
+const run = (id: number, createdAt: string, p: Partial<RawRun> = {}) => ({
+  id,
+  name: "CI",
+  display_title: `run ${id}`,
+  head_branch: "main",
+  event: "push",
+  status: "completed",
+  conclusion: "success",
+  run_number: id,
+  created_at: createdAt,
+  run_started_at: createdAt,
+  updated_at: createdAt,
+  html_url: `https://github.com/r/${id}`,
+  ...p,
+});
+
+const repos = () =>
+  json([
+    { full_name: "me/a", private: false, archived: false },
+    { full_name: "me/old", private: false, archived: true },
+    { full_name: "me/off", private: false, archived: false, disabled: true },
+    { full_name: "me/b", private: false, archived: false },
+  ]);
+
 describe("listRecentRuns", () => {
-  const run = (
-    id: number,
-    createdAt: string,
-    p: Record<string, unknown> = {},
-  ) => ({
-    id,
-    name: "CI",
-    display_title: `run ${id}`,
-    head_branch: "main",
-    event: "push",
-    status: "completed",
-    conclusion: "success",
-    run_number: id,
-    created_at: createdAt,
-    run_started_at: createdAt,
-    updated_at: createdAt,
-    html_url: `https://github.com/r/${id}`,
-    ...p,
-  });
-
-  const repos = () =>
-    json([
-      { full_name: "me/a", archived: false },
-      { full_name: "me/old", archived: true },
-      { full_name: "me/off", archived: false, disabled: true },
-      { full_name: "me/b", archived: false },
-    ]);
-
   it("アーカイブ・無効のリポジトリを除き、新しい順に10件にまとめる", async () => {
     routes({
       "/user/repos": repos,
@@ -617,6 +655,7 @@ describe("listRecentRuns", () => {
     expect(runs[0]).toEqual({
       id: 100,
       repo: "me/b",
+      private: false,
       workflowName: "workflow",
       title: "run 100",
       branch: "main",
@@ -714,6 +753,8 @@ describe("listRecentRuns", () => {
   });
 
   it("1分間はメモリのキャッシュを返す", async () => {
+    // エッジキャッシュは Date を進めても切れないので、メモリだけで確かめる
+    vi.stubGlobal("caches", undefined);
     routes({ "/user/repos": () => json([]) });
     const { listRecentRuns } = await load();
     const a = await listRecentRuns(env);
@@ -725,25 +766,21 @@ describe("listRecentRuns", () => {
   });
 
   it("エッジキャッシュがあれば保存し、別の isolate からも使う", async () => {
-    const cache = fakeCache();
-    vi.stubGlobal("caches", { default: cache });
     routes({
-      "/user/repos": () => json([{ full_name: "me/a", archived: false }]),
+      "/user/repos": () =>
+        json([{ full_name: "me/a", private: false, archived: false }]),
       "/repos/": () =>
         json({ workflow_runs: [run(1, "2026-11-26T00:00:00Z")] }),
     });
     const first = await (await load()).listRecentRuns(env);
-    expect(
-      cache.store
-        .get("https://codespacedash.internal/actions-runs")
-        ?.headers.get("Cache-Control"),
-    ).toBe("max-age=60");
+    const saved = await caches.default.match(EDGE_KEY);
+    expect(saved?.headers.get("Cache-Control")).toBe("max-age=60");
 
     vi.resetModules();
     fetchMock.mockClear();
     const { listRecentRuns } = await load();
     expect(await listRecentRuns(env)).toEqual(first);
-    cache.store.clear();
+    await caches.default.delete(EDGE_KEY);
     expect(await listRecentRuns(env)).toEqual(first);
     expect(fetchMock).not.toHaveBeenCalled();
   });

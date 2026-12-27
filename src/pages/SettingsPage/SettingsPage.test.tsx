@@ -3,7 +3,8 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { usePush } from "@/hooks/usePush";
 import type { SettingsSection } from "@/hooks/useRoute";
-import { EMPTY_DEBUG, type Settings } from "@/hooks/useSettings";
+import { EMPTY_DEBUG } from "@/hooks/useSettings";
+import type { Settings } from "@/hooks/useSettings";
 import { api } from "@/lib/api";
 import type { ResolvedPlans } from "@/lib/debug";
 import { dashboard } from "@/testing/fixtures";
@@ -15,9 +16,9 @@ vi.mock("@/lib/preview", () =>
   import("@/testing/previewMock").then((m) => m.previewModule),
 );
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
-vi.mock("@/lib/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/api")>()),
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+vi.mock(import("@/lib/api"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  api: { ...(await importOriginal()).api, repos: vi.fn() },
 }));
 
 const base: Settings = {
@@ -122,7 +123,9 @@ describe("SettingsPage", () => {
   });
 
   it("項目を切り替えて中身を出す", async () => {
-    vi.mocked(api.get).mockResolvedValue({ repos: { status: "ok", data: [] } });
+    vi.mocked(api.repos).mockResolvedValue({
+      repos: { status: "ok", data: [] },
+    });
     const { onSection, onChange } = page({
       settings: { favorites: ["me/app"] },
     });

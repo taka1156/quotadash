@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { type PushStatus, usePush } from "@/hooks/usePush";
+import { usePush } from "@/hooks/usePush";
+import type { PushStatus } from "@/hooks/usePush";
 import { NotificationsSection } from "./NotificationsSection";
 
 vi.mock("@/hooks/usePush", () => ({ usePush: vi.fn() }));
