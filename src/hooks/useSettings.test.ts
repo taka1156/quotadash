@@ -44,6 +44,12 @@ describe("useSettings", () => {
     expect(hook.result.current.settings.githubPlan).toBe("auto");
   });
 
+  it("オブジェクトでない保存は既定値に戻す", async () => {
+    localStorage.setItem(KEY, "5");
+    const { hook } = await setup();
+    expect(hook.result.current.settings.githubPlan).toBe("auto");
+  });
+
   it("保存した値を読む", async () => {
     const saved = {
       githubPlan: "pro",

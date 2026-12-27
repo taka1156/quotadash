@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { z } from "zod";
 import {
   COPILOT_PLAN_KEYS,
   GITHUB_PLAN_KEYS,
@@ -6,6 +7,7 @@ import {
 } from "@/lib/plans";
 import type { CopilotPlan, GithubPlan, WorkersPlan } from "@/lib/plans";
 import { IS_STATIC_PREVIEW } from "@/lib/preview";
+import { storageItem } from "@/lib/storage";
 import type { ComponentStatus } from "@/lib/types";
 import { isRepoName, MAX_FAVORITES, uniqueRepos } from "../../shared/repos";
 
@@ -105,96 +107,59 @@ const DEFAULTS: Settings = {
     : EMPTY_DEBUG,
 };
 
-const pick = <T extends string>(
-  v: unknown,
-  allowed: ReadonlyArray<T>,
-  fallback: T,
-): T => allowed.find((a) => a === v) ?? fallback;
+/** 選択肢のどれかでなければ fallback にする */
+const oneOf = <T extends string>(values: ReadonlyArray<T>, fallback: T) =>
+  z.enum(values).catch(fallback);
 
-const str = (v: unknown) => (typeof v === "string" ? v : "");
+const text = z.string().catch("");
 
-/** 形の正しい名前だけを、重複なしで上限まで残す */
-const favoritesOf = (v: unknown): Array<string> =>
-  Array.isArray(v)
-    ? uniqueRepos(v.filter(isRepoName)).slice(0, MAX_FAVORITES)
-    : IS_STATIC_PREVIEW
-      ? PREVIEW_FAVORITES
-      : [];
+const DebugSchema = z.object({
+  enabled: z
+    .boolean()
+    .catch(false)
+    .transform((enabled) => IS_STATIC_PREVIEW || enabled),
+  sectionState: oneOf(DEBUG_SECTION_STATES, ""),
+  serviceStatus: oneOf(DEBUG_SERVICE_STATUSES, ""),
+  githubPlan: oneOf<GithubPlan | "">(["", ...GITHUB_PLAN_KEYS], ""),
+  copilotPlan: oneOf<CopilotPlan | "">(["", ...COPILOT_PLAN_KEYS], ""),
+  workersPlan: oneOf<WorkersPlan | "">(["", ...WORKERS_PLAN_KEYS], ""),
+  codespacesHours: text,
+  codespacesStorageGb: text,
+  actionsMinutes: text,
+  workersMinutes: text,
+  copilotUsd: text,
+  githubTokenDays: text,
+});
 
-const load = (): Settings => {
-  try {
-    const stored = localStorage.getItem(KEY);
-    if (!stored) {
-      return DEFAULTS;
-    }
-    const raw = JSON.parse(stored) as Record<string, unknown>;
-    const d = (raw.debug ?? {}) as Record<string, unknown>;
-    return {
-      githubPlan: pick<GithubPlan | "auto">(
-        raw.githubPlan,
-        ["auto", ...GITHUB_PLAN_KEYS],
-        DEFAULTS.githubPlan,
-      ),
-      copilotPlan: pick(
-        raw.copilotPlan,
-        COPILOT_PLAN_KEYS,
-        DEFAULTS.copilotPlan,
-      ),
-      workersPlan: pick<WorkersPlan | "auto">(
-        raw.workersPlan,
-        ["auto", ...WORKERS_PLAN_KEYS],
-        DEFAULTS.workersPlan,
-      ),
-      // 古い版の aiProvider / claudePlan / buildsTab は読まずに捨てる
-      serviceTab: pick(raw.serviceTab, SERVICE_TABS, DEFAULTS.serviceTab),
-      favorites: favoritesOf(raw.favorites),
-      debug: {
-        enabled: IS_STATIC_PREVIEW || d.enabled === true,
-        sectionState: pick(d.sectionState, DEBUG_SECTION_STATES, ""),
-        serviceStatus: pick(d.serviceStatus, DEBUG_SERVICE_STATUSES, ""),
-        githubPlan: pick<GithubPlan | "">(
-          d.githubPlan,
-          ["", ...GITHUB_PLAN_KEYS],
-          "",
-        ),
-        copilotPlan: pick<CopilotPlan | "">(
-          d.copilotPlan,
-          ["", ...COPILOT_PLAN_KEYS],
-          "",
-        ),
-        workersPlan: pick<WorkersPlan | "">(
-          d.workersPlan,
-          ["", ...WORKERS_PLAN_KEYS],
-          "",
-        ),
-        codespacesHours: str(d.codespacesHours),
-        codespacesStorageGb: str(d.codespacesStorageGb),
-        actionsMinutes: str(d.actionsMinutes),
-        workersMinutes: str(d.workersMinutes),
-        copilotUsd: str(d.copilotUsd),
-        githubTokenDays: str(d.githubTokenDays),
-      },
-    };
-  } catch {
-    return DEFAULTS;
-  }
-};
+// 古い版の aiProvider / claudePlan / buildsTab は読まずに捨てる
+const SettingsSchema = z.object({
+  githubPlan: oneOf<GithubPlan | "auto">(
+    ["auto", ...GITHUB_PLAN_KEYS],
+    DEFAULTS.githubPlan,
+  ),
+  copilotPlan: oneOf(COPILOT_PLAN_KEYS, DEFAULTS.copilotPlan),
+  workersPlan: oneOf<WorkersPlan | "auto">(
+    ["auto", ...WORKERS_PLAN_KEYS],
+    DEFAULTS.workersPlan,
+  ),
+  serviceTab: oneOf(SERVICE_TABS, DEFAULTS.serviceTab),
+  /** 形の正しい名前だけを、重複なしで上限まで残す */
+  favorites: z
+    .array(z.unknown())
+    .transform((v) => uniqueRepos(v.filter(isRepoName)).slice(0, MAX_FAVORITES))
+    .catch(() => (IS_STATIC_PREVIEW ? PREVIEW_FAVORITES : [])),
+  debug: DebugSchema.catch(() => DebugSchema.parse({})),
+}) satisfies z.ZodType<Settings>;
 
-const save = (s: Settings) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    // 保存できない（容量オーバーやプライベートブラウズ）ときは、画面の状態だけ変える
-  }
-};
+const stored = storageItem(KEY, SettingsSchema, () => DEFAULTS);
 
 export const useSettings = () => {
-  const [settings, setState] = useState<Settings>(load);
+  const [settings, setState] = useState<Settings>(stored.get);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setState((prev) => {
       const next = { ...prev, ...patch };
-      save(next);
+      stored.set(next);
       return next;
     });
   }, []);
@@ -206,7 +171,7 @@ export const useSettings = () => {
         debug.enabled = true;
       }
       const next = { ...prev, debug };
-      save(next);
+      stored.set(next);
       return next;
     });
   }, []);
