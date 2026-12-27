@@ -37,6 +37,7 @@ quotadash/
         index.ts       # AppTypeをexport
         gen/github/    # Kubb生成物
       kubb.config.ts
+      vite.config.ts
       wrangler.jsonc
       package.json
       tsconfig.json
@@ -78,7 +79,7 @@ quotadash/
 - `public/` を `apps/frontend/public/` へ移す
 - `kubb.config.ts` と生成物を `apps/backend` 配下へ移す
 - pnpm workspace化し、各packageに `package.json` / `tsconfig.json` を置く
-- rootの `vite.config.ts` にはstaged / fmt / lint / テストのプロジェクト分け / カバレッジを残し、ビルド設定（React、vanilla-extract、`@cloudflare/vite-plugin`）だけを各appに置く。`wrangler.jsonc` はbackendへ置く
+- rootの `vite.config.ts` にはstaged / fmt / lint / テストのプロジェクト分け / カバレッジを残し、ビルド設定は依存先のappに置く（React・vanilla-extractは `apps/frontend`、`@cloudflare/vite-plugin` は `apps/backend`）。`wrangler.jsonc` はbackendへ置く
 - rootのscriptsは build / check / test / deploy の入口だけにする
 
 ### やらないこと
