@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => {
         "server/gql/**",
       ],
       categories: { correctness: "error" },
-      plugins: ["jsx-a11y", "vitest"],
+      plugins: ["react", "jsx-a11y", "vitest"],
       options: { typeAware: true, typeCheck: true, denyWarnings: true },
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
       rules: {
