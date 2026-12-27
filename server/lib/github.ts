@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import type {
   BillingUsageItem,
   BillingUsageSummary,
@@ -25,6 +25,7 @@ export class GithubError extends Error {
   constructor(
     public status: number,
     message: string,
+    public detail?: string,
   ) {
     super(message);
   }
@@ -77,6 +78,7 @@ export const ghJson = async <S extends z.ZodType>(
     throw new GithubError(
       502,
       `GitHub API の応答の形が違います: ${path.split("?")[0]}`,
+      z.prettifyError(parsed.error),
     );
   }
   return parsed.data;
@@ -273,6 +275,12 @@ const listPublicRepos = async (env: Env, login: string) => {
   return names;
 };
 
+/** ログ用。応答の形が違ったときは zod の失敗箇所も付ける */
+const detailOf = (error: unknown) =>
+  error instanceof GithubError && error.detail
+    ? `${error.message}\n${error.detail}`
+    : String(error);
+
 export const withoutPublicActions = async (
   env: Env,
   login: string,
@@ -333,7 +341,7 @@ export const withoutPublicActions = async (
     };
   } catch (error) {
     // 明細が取れなければ summary のまま（公開分も含むので多めに出る＝安全側）
-    console.warn("actions usage report failed", error);
+    console.warn("actions usage report failed", detailOf(error));
     return summary;
   }
 };
