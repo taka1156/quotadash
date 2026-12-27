@@ -84,17 +84,22 @@ export const BillingSummarySchema = billingUsageSummaryReportUserSchema
 export const BillingReportSchema = z.object({
   usageItems: z
     .array(
-      billingUsageReportUserSchema.shape.usageItems.unwrap().element.pick({
-        product: true,
-        sku: true,
-        unitType: true,
-        pricePerUnit: true,
-        quantity: true,
-        grossAmount: true,
-        discountAmount: true,
-        netAmount: true,
-        repositoryName: true,
-      }),
+      billingUsageReportUserSchema.shape.usageItems
+        .unwrap()
+        .element.pick({
+          product: true,
+          sku: true,
+          unitType: true,
+          pricePerUnit: true,
+          grossAmount: true,
+          discountAmount: true,
+          netAmount: true,
+          repositoryName: true,
+        })
+        .extend({
+          // 仕様では整数だが、ストレージの GB 時間など小数の明細もあるので小数も通す
+          quantity: z.number(),
+        }),
     )
     .optional(),
 });
