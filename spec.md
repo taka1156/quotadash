@@ -50,6 +50,7 @@ quotadash/
   scripts/
   package.json         # workspace全体の入口
   pnpm-workspace.yaml
+  vite.config.ts       # staged / fmt / lint / テストのプロジェクト分け / カバレッジ
 ```
 
 ## 依存ルール
@@ -77,7 +78,7 @@ quotadash/
 - `public/` を `apps/frontend/public/` へ移す
 - `kubb.config.ts` と生成物を `apps/backend` 配下へ移す
 - pnpm workspace化し、各packageに `package.json` / `tsconfig.json` を置く
-- `vite.config.ts` はfrontend、`wrangler.jsonc` はbackendへ置く
+- rootの `vite.config.ts` にはstaged / fmt / lint / テストのプロジェクト分け / カバレッジを残し、ビルド設定（React、vanilla-extract、`@cloudflare/vite-plugin`）だけを各appに置く。`wrangler.jsonc` はbackendへ置く
 - rootのscriptsは build / check / test / deploy の入口だけにする
 
 ### やらないこと
