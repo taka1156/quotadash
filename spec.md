@@ -48,6 +48,7 @@ quotadash/
         types.ts
         serviceStatus.ts
         tokens.ts
+        repos.ts
       package.json
   scripts/
   package.json         # workspace全体の入口
