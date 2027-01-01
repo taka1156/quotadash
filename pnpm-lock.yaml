@@ -196,7 +196,7 @@ catalogs:
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
   '@graphql-tools/wrap': 12.0.8
-  '@graphql-tools/delegate': 14.0.7
+  '@graphql-tools/delegate': 14.0.9
 
 importers:
 
@@ -924,8 +924,8 @@ packages:
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
 
-  '@graphql-tools/delegate@14.0.7':
-    resolution: {integrity: sha512-4uTWDFPMKU5evyAUwgh8DcPyqq1gHnONkuzZ5uocxuiCfj6+FPwuv7oMm+SLJGWeHpSDGpJ2e88q4F2tF7ICrg==}
+  '@graphql-tools/delegate@14.0.9':
+    resolution: {integrity: sha512-hYvkZgwgBMB3Wr+WqTvxJ8hqy9yFlZVLvrFH5hxcZMFjtblpPlxjtZDwhps9cGgdVkY8nuqk0YpX0v0ZD8sGWg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
@@ -4945,7 +4945,7 @@ snapshots:
       tslib: 2.9.1
       unixify: 1.0.0
 
-  '@graphql-tools/delegate@14.0.7(graphql@17.1.0)':
+  '@graphql-tools/delegate@14.0.9(graphql@17.1.0)':
     dependencies:
       '@graphql-tools/batch-execute': 11.0.5(graphql@17.1.0)
       '@graphql-tools/executor': 4.2.1(graphql@17.1.0)
@@ -5139,7 +5139,7 @@ snapshots:
 
   '@graphql-tools/wrap@12.0.8(graphql@17.1.0)':
     dependencies:
-      '@graphql-tools/delegate': 14.0.7(graphql@17.1.0)
+      '@graphql-tools/delegate': 14.0.9(graphql@17.1.0)
       '@graphql-tools/schema': 11.0.11(graphql@17.1.0)
       '@graphql-tools/utils': 13.2.4(graphql@17.1.0)
       '@whatwg-node/promise-helpers': 2.0.2
